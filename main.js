@@ -17,6 +17,7 @@ const MOTION = {
   jumpMax: 2400,     // top scroll speed for nav links, px/s
   scrollAccel: 3200, // px/s², keeps scroll starts and stops soft
   autoSpeed: 120,    // auto-scroll speed, px/s
+  cursorEase: 35,    // your cursor's glide time constant, ms (0 = raw, higher = floatier)
 };
 
 const ARROW = `<svg viewBox="0 0 24 24"><path d="M3 2l7.5 19 2.6-7.9L21 10.5z" fill="currentColor" stroke="#0a0405" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
@@ -125,9 +126,14 @@ if (finePointer) {
   you = new Agent("You", col("--paper"), -100, -100);
   you.el.classList.add("you");
   document.body.classList.add("custom-cursor");
-  addEventListener("pointermove", (e) => { mouse.x = you.x = e.clientX; mouse.y = you.y = e.clientY; mouse.active = true; });
+  const snap = () => { you.x = mouse.x; you.y = mouse.y; };
+  addEventListener("pointermove", (e) => {
+    mouse.x = e.clientX; mouse.y = e.clientY;
+    if (!mouse.active) snap(); // don't glide in from off-screen
+    mouse.active = true;
+  });
   document.addEventListener("pointerleave", () => { mouse.active = false; you.x = you.y = -100; });
-  addEventListener("pointerdown", () => you.click());
+  addEventListener("pointerdown", () => { snap(); you.click(); });
 }
 
 // ---------- speed-limited scrolling ----------
@@ -284,7 +290,15 @@ function frame(now) {
   stepScroll(dt);
   crew.forEach((a) => a.tick(dt, now));
   updateSweeps();
-  if (you) you.el.style.transform = `translate3d(${you.x}px, ${you.y}px, 0)`;
+  if (you) {
+    if (mouse.active) {
+      // Frame-rate independent easing toward the real pointer.
+      const k = reduced || !MOTION.cursorEase ? 1 : 1 - Math.exp(-dt / MOTION.cursorEase);
+      you.x += (mouse.x - you.x) * k;
+      you.y += (mouse.y - you.y) * k;
+    }
+    you.el.style.transform = `translate3d(${you.x}px, ${you.y}px, 0)`;
+  }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -411,8 +425,9 @@ function updateScene() {
     });
     return;
   }
-  if (scene === name) return;
-  scene = name;
+  const key = sec.id || name;
+  if (scene === key) return;
+  scene = key;
   steps.forEach((li) => li.classList.remove("active"));
   activeStep = -1;
   crew.forEach((a) => !a.busy && a.hush());
@@ -431,7 +446,11 @@ function updateScene() {
     const list = $(".stack-list");
     scout.idleGo(list, 0.1, 0.1); builder.idleGo(list, 0.55, 0.3);
     critic.idleGo(list, 0.3, 0.9); pilot.idleGo(list, 0.85, 0.7);
-    if (!critic.busy) critic.say("Good list. Short, too.", 2800);
+    if (!critic.busy) critic.say("Python to ESP32. Solid range.", 2800);
+  } else if (name === "about") {
+    const head = sec.querySelector("h2"), rows = sec.querySelector(".rows");
+    scout.idleGo(head, 0.3, 1, 0, 8); builder.idleGo(rows, 0.3, 0.2);
+    critic.idleGo(rows, 0.8, 0.8); pilot.idleGo(rows, 0.95, 0.15);
   } else if (name === "contact") {
     const link = $(".contact-link");
     scout.idleGo(link, 0.05, 1, 0, 14); builder.idleGo(link, 0.4, 0, 0, -30);

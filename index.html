@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Alpa — Portfolio</title>
-  <meta name="description" content="Designer and engineer building interfaces where people and agents work together.">
+  <title>Bernardo Carro Roldán — Portfolio</title>
+  <meta name="description" content="Software Engineering student working on robotics, autonomous systems, AI and cybersecurity.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&display=swap" rel="stylesheet">
@@ -32,11 +32,11 @@
   <main id="top">
     <!-- HERO: the agents type and paint this live -->
     <section class="hero">
-      <h1 class="hero-title" data-text="Alpa builds software with a crew of agents."><span class="typed"></span><span class="caret"></span></h1>
-      <p class="hero-sub" data-text="Designer and engineer. I ship interfaces where people and AI work side by side, and I use the same workflow to build them."></p>
+      <h1 class="hero-title" data-text="Bernardo builds software for machines that move."><span class="typed"></span><span class="caret"></span></h1>
+      <p class="hero-sub" data-text="Third-year Software Engineering student working on robotics, autonomous systems, AI and cybersecurity. From Seville, on Erasmus in Mannheim."></p>
       <div class="hero-cta">
         <a class="btn btn-solid" href="#work">See the work</a>
-        <a class="btn" href="#contact">Start a project</a>
+        <a class="btn" href="#contact">Get in touch</a>
       </div>
       <p class="hint">Scroll, or hit auto-scroll. The agents build the rest as you go.</p>
     </section>
@@ -56,27 +56,44 @@
 
     <!-- WORK -->
     <section class="work" id="work">
-      <h2 class="grad-text" data-build data-agent="builder" data-say="Pulling in the case studies">Selected work</h2>
+      <h2 class="grad-text" data-build data-agent="builder" data-say="Pulling in the projects">Experience and projects</h2>
       <ul class="projects">
-        <li class="project" data-build tabindex="0" data-note="Shipped in 6 weeks">
-          <h3>Relay</h3>
-          <p class="meta">2026, product design and frontend</p>
-          <p>A shared inbox where support agents and an AI triage bot hand tickets back and forth without losing context.</p>
+        <li class="project" data-build tabindex="0" data-note="Formula Student Driverless">
+          <h3>ARUS Racing</h3>
+          <p class="meta">Feb – Sep 2026, software engineer, Seville</p>
+          <p>Autonomous driving and control software with ROS2 and C++, plus an automated simulation testing system and rosbag analysis tools.</p>
         </li>
-        <li class="project" data-build tabindex="0" data-note="Cut load time by 64%">
-          <h3>Fieldnotes</h3>
-          <p class="meta">2025, full-stack</p>
-          <p>Offline-first note taking for ecologists. Syncs when a signal shows up, transcribes voice memos on device.</p>
+        <li class="project" data-build tabindex="0" data-note="~80% accuracy under 10k parameters">
+          <h3>Image Classifier</h3>
+          <p class="meta">2026, computer vision and PyTorch</p>
+          <p>A GhostNet with ~9.6k parameters that classifies 10 fruit classes at 64x64, trained with heavy GPU data augmentation. Reached ~80% validation accuracy.</p>
         </li>
-        <li class="project" data-build tabindex="0" data-note="3 agents, 1 human, 0 merge conflicts">
-          <h3>Loom Board</h3>
-          <p class="meta">2025, design systems</p>
-          <p>A multiplayer whiteboard where coding agents claim tasks, show live cursors and leave reviewable trails.</p>
+        <li class="project" data-build tabindex="0" data-note="Flies in SITL and Gazebo">
+          <h3>Drone Control</h3>
+          <p class="meta">2026, ArduPilot and MAVLink</p>
+          <p>pymavlink scripts for commands and telemetry, 3D simulation with obstacles in Gazebo, and manual control from an ESP32 over WebSockets.</p>
         </li>
-        <li class="project" data-build tabindex="0" data-note="Open source, 2.1k stars">
-          <h3>Tinted</h3>
-          <p class="meta">2024, open source</p>
-          <p>A tiny library for perceptual color palettes. The gradients on this page are built with it.</p>
+        <li class="project" data-build tabindex="0" data-note="Red team, blue team, forensics">
+          <h3>Cyber Lab</h3>
+          <p class="meta">2025, Kali Linux and VMs</p>
+          <p>Offensive tooling against vulnerable VMs I designed, system auditing and defence, and disk image forensics with Autopsy.</p>
+        </li>
+      </ul>
+    </section>
+
+    <!-- EDUCATION -->
+    <section class="about" id="education">
+      <h2 class="grad-text" data-build data-agent="scout">Education</h2>
+      <ul class="rows">
+        <li data-build data-agent="builder">
+          <h3>Universität Mannheim</h3>
+          <p class="meta">Sep 2026 – Jun 2027, Mannheim</p>
+          <p>Erasmus in Business Informatics &amp; Data Science: master's-level courses in Machine Learning, data analysis, enterprise systems design and SAP.</p>
+        </li>
+        <li data-build data-agent="pilot">
+          <h3>University of Seville</h3>
+          <p class="meta">2024 – present, Seville</p>
+          <p>BSc in Software Engineering: data structures, software architecture, databases, operating systems and networks.</p>
         </li>
       </ul>
     </section>
@@ -84,16 +101,38 @@
     <!-- STACK -->
     <section class="stack">
       <h2 class="grad-text" data-build data-agent="critic">Tools I reach for</h2>
-      <p class="stack-list" data-build data-agent="pilot">TypeScript, React, Svelte, Node, Python, Postgres, Figma, the Claude API, WebGL, and a lot of plain CSS.</p>
+      <div class="stack-list" data-build data-agent="pilot">
+        <p><b>Languages:</b> Python, Java, C, C++, SQL</p>
+        <p><b>Development:</b> Git, GitHub, Docker, REST APIs, Spring Boot, Linux, Bash</p>
+        <p><b>Robotics &amp; AI:</b> ArduPilot, MAVLink, Gazebo, PyTorch, ROS2, Arduino, ESP32, Raspberry Pi</p>
+        <p><b>I speak:</b> Spanish (native), English (advanced), German (basic)</p>
+      </div>
+    </section>
+
+    <!-- NEXT -->
+    <section class="about" id="next">
+      <h2 class="grad-text" data-build data-agent="builder">Up next</h2>
+      <ul class="rows">
+        <li data-build data-agent="scout">
+          <h3>Drone Manager</h3>
+          <p class="meta">Next project</p>
+          <p>An MVC system connecting phone, backend and onboard computer, simulated with an ESP32 and a Raspberry Pi.</p>
+        </li>
+        <li data-build data-agent="critic">
+          <h3>Further training</h3>
+          <p class="meta">Ongoing</p>
+          <p>Machine Learning and AI engineering: LLMs, RAG and model deployment.</p>
+        </li>
+      </ul>
     </section>
 
     <!-- CONTACT -->
     <section class="contact" id="contact">
       <h2 class="contact-title" data-build data-agent="scout" data-say="Last section">Got something to build?</h2>
-      <a class="contact-link" data-build data-agent="builder" href="mailto:hello@example.com">hello@example.com</a>
+      <a class="contact-link" data-build data-agent="builder" href="mailto:bernyj100@gmail.com">bernyj100@gmail.com</a>
       <p class="socials" data-build data-agent="pilot">
-        <a href="https://github.com/">GitHub</a>
-        <a href="https://www.linkedin.com/">LinkedIn</a>
+        <a href="https://github.com/alpacioncio34">GitHub</a>
+        <a href="https://www.linkedin.com/in/bernardo-carro-rold%C3%A1n-b2025a38b/">LinkedIn</a>
         <a href="#top">Back to top</a>
       </p>
     </section>
