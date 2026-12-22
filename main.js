@@ -2,6 +2,14 @@
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 
+// Melt from the current page into the changed one, where the browser can.
+function crossfade(change) {
+  if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return change();
+  const t = document.startViewTransition(change);
+  t.ready.catch(() => {}); // skipped, e.g. in a background tab; the change is still made
+  return t;
+}
+
 // ---------- nav highlight ----------
 const seen = new IntersectionObserver((entries) => entries.forEach((e) => {
   if (e.isIntersecting) $$(".dock nav a").forEach((a) => a.toggleAttribute("aria-current", a.hash === `#${e.target.id}`));
@@ -30,10 +38,15 @@ tabs.forEach((tab, i) => {
 });
 
 // ---------- project filter ----------
+const cards = $$(".bento .project");
+let filtering;
 const filters = $$(".filters button");
 filters.forEach((btn) => btn.addEventListener("click", () => {
   filters.forEach((b) => b.setAttribute("aria-pressed", b === btn));
-  $$(".bento .project").forEach((p) => (p.hidden = btn.dataset.filter !== "all" && p.dataset.cat !== btn.dataset.filter));
+  // Named cards glide to their new places instead of jumping.
+  cards.forEach((p, i) => (p.style.viewTransitionName = `card-${i}`));
+  const t = filtering = crossfade(() => cards.forEach((p) => (p.hidden = btn.dataset.filter !== "all" && p.dataset.cat !== btn.dataset.filter)));
+  Promise.resolve(t?.finished).finally(() => { if (t === filtering) cards.forEach((p) => (p.style.viewTransitionName = "")); });
 }));
 
 // ---------- copy email ----------

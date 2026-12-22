@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <!-- Elements with data-fill get their cards, lists and links from content.js: edit those there. -->
   <header class="dock-wrap">
     <div class="dock">
       <a class="mark" href="#top" aria-label="Back to top"><b>BC</b><span>ALPA.</span></a>
@@ -42,11 +43,7 @@
             <a class="btn btn-solid" href="#contact">Get in touch <span aria-hidden="true">→</span></a>
             <a class="btn" href="#work">See the work</a>
           </div>
-          <dl class="stats">
-            <div><dt>Year of BSc</dt><dd>3rd</dd></div>
-            <div><dt>Model params</dt><dd>~9.6k</dd></div>
-            <div><dt>Val. accuracy</dt><dd>~80%</dd></div>
-          </dl>
+          <dl class="stats" data-fill="stats"></dl>
         </div>
 
         <!-- To use a photo, replace the <svg> with <img src="photo.png" alt="Bernardo"> (a cut-out PNG works best) -->
@@ -80,24 +77,7 @@
           <p class="badge"><span class="dot"></span>Seville → Mannheim</p>
         </div>
 
-        <div class="hud">
-          <article>
-            <p class="hud-top"><b>01.</b><span>Racing</span></p>
-            <h2>ARUS Racing</h2>
-            <p>Autonomous driving and control software for Formula Student Driverless.</p>
-          </article>
-          <article>
-            <p class="hud-top"><b>02.</b><span>Vision</span></p>
-            <h2>Image Classifier</h2>
-            <p>10 fruit classes at 64x64 with a GhostNet under 10k parameters.</p>
-          </article>
-          <article>
-            <p class="hud-top"><b>03.</b><span>Drones</span></p>
-            <h2>Drone Control</h2>
-            <p>Commands, telemetry and obstacle simulation over MAVLink.</p>
-          </article>
-          <ul class="tags"><li>ROS2</li><li>C++</li><li>Python</li><li>PyTorch</li><li>ArduPilot</li><li>Docker</li></ul>
-        </div>
+        <div class="hud" data-fill="highlights"></div>
       </div>
     </section>
 
@@ -109,23 +89,8 @@
         <h2>Education &amp; direction</h2>
       </header>
       <div class="card about-card">
-        <div class="about-text">
-          <article>
-            <h3>Universität Mannheim</h3>
-            <p class="meta">Sep 2026 – Jun 2027, Mannheim</p>
-            <p>Erasmus in <strong>Business Informatics &amp; Data Science</strong>: master's-level courses in Machine Learning, data analysis, enterprise systems design and SAP.</p>
-          </article>
-          <article>
-            <h3>University of Seville</h3>
-            <p class="meta">2024 – present, Seville</p>
-            <p><strong>BSc in Software Engineering</strong>: data structures, software architecture, databases, operating systems and networks.</p>
-          </article>
-        </div>
-        <ol class="points">
-          <li><h3>Next project: Drone Manager</h3><p>An MVC system connecting phone, backend and onboard computer.</p></li>
-          <li><h3>Further training</h3><p>Machine Learning and AI engineering: LLMs, RAG and model deployment.</p></li>
-          <li><h3>Languages</h3><p>Spanish (native), English (advanced), German (basic).</p></li>
-        </ol>
+        <div class="about-text" data-fill="education"></div>
+        <ol class="points" data-fill="points"></ol>
       </div>
     </section>
 
@@ -138,74 +103,26 @@
         <p>Software for a race car that drives itself, and how I go about building things.</p>
       </header>
 
-      <article class="card flagship project">
-        <div class="card-top"><span class="chip">Formula Student Driverless</span><span class="meta">Feb – Sep 2026, Seville</span></div>
-        <h3>ARUS Racing — software engineer</h3>
-        <p>Autonomous driving and control software with ROS2 and C++, plus an automated simulation testing system and rosbag analysis tools.</p>
-        <ul class="metrics">
-          <li><b>ROS2</b>Middleware</li>
-          <li><b>C++</b>Control software</li>
-          <li><b>Simulation</b>Automated testing</li>
-          <li><b>Rosbag</b>Analysis tools</li>
-        </ul>
-      </article>
+      <div data-fill="jobs"></div>
 
       <div class="card process" id="process">
         <h3>How a build runs</h3>
         <p class="meta">Pick a step to see who does what</p>
-        <div class="tabs" role="tablist" aria-label="Build steps">
-          <button role="tab" id="t1" aria-controls="s1" aria-selected="true">1: Scout</button>
-          <button role="tab" id="t2" aria-controls="s2" aria-selected="false" tabindex="-1">2: Build</button>
-          <button role="tab" id="t3" aria-controls="s3" aria-selected="false" tabindex="-1">3: Critique</button>
-          <button role="tab" id="t4" aria-controls="s4" aria-selected="false" tabindex="-1">4: Ship</button>
-        </div>
-        <div class="panel" role="tabpanel" id="s1" aria-labelledby="t1"><p class="kicker">Step 01</p><h4>Scout</h4><p>Reads the brief, the codebase and the people. Writes down what done looks like before anything gets built.</p></div>
-        <div class="panel" role="tabpanel" id="s2" aria-labelledby="t2" hidden><p class="kicker">Step 02</p><h4>Build</h4><p>Small, working slices. Every slice runs in a real browser before it counts.</p></div>
-        <div class="panel" role="tabpanel" id="s3" aria-labelledby="t3" hidden><p class="kicker">Step 03</p><h4>Critique</h4><p>Each slice gets reviewed against the brief. Anything that doesn't serve it gets cut.</p></div>
-        <div class="panel" role="tabpanel" id="s4" aria-labelledby="t4" hidden><p class="kicker">Step 04</p><h4>Ship</h4><p>Deployed, measured, handed over with notes the next person can actually use.</p></div>
+        <div class="tabs" role="tablist" aria-label="Build steps" data-fill="tabs"></div>
+        <div data-fill="panels"></div>
       </div>
     </section>
 
-    <!-- PROJECTS: data-cat drives the filter buttons -->
+    <!-- PROJECTS -->
     <section id="projects">
       <p class="divider" aria-hidden="true"><span>// 03 Projects</span><i></i><span>[03 / 04]</span></p>
       <header class="head">
         <p class="kicker">Index</p>
         <h2>Projects</h2>
         <p>Computer vision, drones and security, from simulation to hardware.</p>
-        <div class="filters" role="group" aria-label="Filter projects">
-          <button type="button" aria-pressed="true" data-filter="all">All</button>
-          <button type="button" aria-pressed="false" data-filter="robotics">Robotics</button>
-          <button type="button" aria-pressed="false" data-filter="ai">AI</button>
-          <button type="button" aria-pressed="false" data-filter="security">Security</button>
-        </div>
+        <div class="filters" role="group" aria-label="Filter projects" data-fill="filters"></div>
       </header>
-      <div class="bento">
-        <article class="card project" data-cat="ai">
-          <div class="card-top"><span class="chip">Computer vision</span><span class="meta">2026</span></div>
-          <h3>Image Classifier</h3>
-          <p>A GhostNet with ~9.6k parameters that classifies 10 fruit classes at 64x64, trained with heavy GPU data augmentation. Reached ~80% validation accuracy.</p>
-          <ul class="tags"><li>PyTorch</li><li>GhostNet</li></ul>
-        </article>
-        <article class="card project" data-cat="robotics">
-          <div class="card-top"><span class="chip">Robotics</span><span class="meta">2026</span></div>
-          <h3>Drone Control</h3>
-          <p>pymavlink scripts for commands and telemetry, 3D simulation with obstacles in Gazebo, and manual control from an ESP32 over WebSockets.</p>
-          <ul class="tags"><li>ArduPilot</li><li>MAVLink</li><li>Gazebo</li><li>ESP32</li></ul>
-        </article>
-        <article class="card project" data-cat="security">
-          <div class="card-top"><span class="chip">Cybersecurity</span><span class="meta">2025</span></div>
-          <h3>Cyber Lab</h3>
-          <p>Offensive tooling against vulnerable VMs I designed, system auditing and defence, and disk image forensics with Autopsy.</p>
-          <ul class="tags"><li>Kali Linux</li><li>VMs</li><li>Autopsy</li></ul>
-        </article>
-        <article class="card project" data-cat="robotics">
-          <div class="card-top"><span class="chip">Robotics</span><span class="meta">Up next</span></div>
-          <h3>Drone Manager</h3>
-          <p>An MVC system connecting phone, backend and onboard computer, simulated with an ESP32 and a Raspberry Pi.</p>
-          <ul class="tags"><li>MVC</li><li>ESP32</li><li>Raspberry Pi</li></ul>
-        </article>
-      </div>
+      <div class="bento" data-fill="projects"></div>
     </section>
 
     <!-- STACK -->
@@ -215,11 +132,7 @@
         <p class="kicker">Toolbox</p>
         <h2>Tools I reach for</h2>
       </header>
-      <div class="stack-list">
-        <article class="card"><h3>Languages</h3><ul class="tags"><li>Python</li><li>Java</li><li>C</li><li>C++</li><li>SQL</li></ul></article>
-        <article class="card"><h3>Development</h3><ul class="tags"><li>Git</li><li>GitHub</li><li>Docker</li><li>REST APIs</li><li>Spring Boot</li><li>Linux</li><li>Bash</li></ul></article>
-        <article class="card"><h3>Robotics &amp; AI</h3><ul class="tags"><li>ArduPilot</li><li>MAVLink</li><li>Gazebo</li><li>PyTorch</li><li>ROS2</li><li>Arduino</li><li>ESP32</li><li>Raspberry Pi</li></ul></article>
-      </div>
+      <div class="stack-list" data-fill="stack"></div>
     </section>
 
     <!-- CONTACT -->
@@ -228,21 +141,16 @@
         <p class="kicker">Contact</p>
         <h2>Got something to build?</h2>
         <p>Robotics, autonomous systems, AI or security. Send me a message.</p>
-        <div class="email">
-          <a href="mailto:bernyj100@gmail.com">bernyj100@gmail.com</a>
-          <button class="copy" type="button" data-copy="bernyj100@gmail.com">Copy email</button>
-        </div>
-        <p class="socials">
-          <a href="https://github.com/alpacioncio34">GitHub</a>
-          <a href="https://www.linkedin.com/in/bernardo-carro-rold%C3%A1n-b2025a38b/">LinkedIn</a>
-          <a href="#top">Back to top</a>
-        </p>
+        <div class="email" data-fill="email"></div>
+        <p class="socials" data-fill="links"></p>
         <p class="foot">© 2026 Bernardo Carro Roldán</p>
       </div>
     </section>
   </main>
 
   <p class="toast" role="status"></p>
+  <script src="content.js"></script>
+  <script src="render.js"></script>
   <script src="main.js"></script>
   <script src="swarm.js"></script>
 </body>

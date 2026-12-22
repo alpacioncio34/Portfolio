@@ -7,8 +7,12 @@
     agentsSmall: 9,   // cursors on phones
     travel: 1500,     // cursor speed between jobs, px/s
     msPerChar: 20,    // typing speed
-    tourSpeed: 230,   // auto-scroll, px/s
-    tourDelay: 2500,  // ms before auto-scroll starts
+    fadeOut: 700,     // ms for the live page to fade away at the start
+    gather: 1300,     // ms the cursors then circle the logo before they start
+    dissolve: 450,    // ms for a placeholder to melt into the real thing
+    tourSpeed: 230,   // auto-scroll past finished parts, px/s
+    tourCrawl: 80,    // auto-scroll while something on screen is being built, px/s
+    tourDelay: 1500,  // ms before auto-scroll starts
     guideEvery: 5000, // ms between ruler guides
     orbitRadius: 110, // idle cursors circle the mouse at this distance, px
     orbitTurn: 7000,  // ms per lap
@@ -46,13 +50,17 @@
         layers.push(l);
         return l;
       };
-      if (el.matches("svg, img")) return void add("media", dep);
+      if (el.matches("svg, img")) return void (add("media", dep).solid = true);
       let box = dep;
       if (!el.matches("section, main") && hasBox(el)) {
         box = add("box", dep);
         // Repeated components are duplicated from their first sibling.
         const twin = [...el.parentElement.children].find((s) => s.tagName === el.tagName && s.className === el.className && s.getClientRects().length && hasBox(s));
         if (twin && twin !== el && el.offsetWidth > 20) box.twin = twin;
+        // Boxes that are only an outline get no grey placeholder.
+        const s = getComputedStyle(el);
+        box.solid = visible(s.backgroundColor) || s.backgroundImage !== "none" || el.matches(".portrait");
+        box.radius = parseFloat(s.borderTopLeftRadius) || 0;
       }
       if (!inText && ownText(el)) {
         const l = add("text", box);
@@ -84,7 +92,7 @@
   function show(l) {
     if (l.done) return;
     l.done = true;
-    run.count++;
+    if (run) run.count++;
     l.el.classList.remove(l.kind === "box" ? "sw-nobox" : l.kind === "media" ? "sw-nomedia" : "sw-notext");
     if (l.rest) hl.delete(l.rest);
     l.stale = null;
@@ -106,6 +114,10 @@
     r.setEnd(node, min(o + 1, node.length));
     const b = r.getBoundingClientRect();
     return b.height ? b : l.range.getBoundingClientRect();
+  }
+  // Show layers that were never built (skipping): melt them in together.
+  function reveal(layers) {
+    if (layers.some((l) => !l.done)) crossfade(() => layers.forEach(show));
   }
   const rectOf = (l) => (l.range || l.el).getBoundingClientRect();
 
@@ -146,18 +158,17 @@
     for (let t = 0; t < time && !l.done; t += run.dt) {
       const k = ease(t / time), r = rectOf(l), w = r.width * k, h = r.height * k;
       a.x = r.left + w; a.y = r.top + h;
-      run.draw.push(() => selection(r.left, r.top, w, h, true));
+      run.draw.push(() => { if (l.solid) placeholder(l, r.left, r.top, w, h); selection(r.left, r.top, w, h, true); });
       yield;
     }
     show(l);
+    settle(l, l.solid);
     blip(420, 0.05, 0.09);
     a.shape = "arrow";
-    for (let t = 0; t < 180; t += run.dt) {
-      const r = rectOf(l);
-      run.draw.push(() => selection(r.left, r.top, r.width, r.height));
-      yield;
-    }
+    yield* hold(120);
   }
+  // The placeholder and its selection frame fade out over the finished layer; the cursor is free to go.
+  const settle = (l, solid) => run.fades.push({ l, solid, t: 0 });
 
   function* typeText(a, l) {
     a.shape = "ibeam";
@@ -173,7 +184,8 @@
       const n = Math.floor((l.length * t) / time);
       if (n !== shown) { typeTo(l, n); shown = n; blip(1500, 0.012, 0.03); }
       const r = rectOf(l), c = caretRect(l, n), x = n ? c.right : r.left;
-      a.x = mix(a.x, x + 6, 0.35); a.y = mix(a.y, c.top + c.height * 0.75, 0.35);
+      k = 1 - Math.exp(-run.dt / 60);
+      a.x = mix(a.x, x + 6, k); a.y = mix(a.y, c.top + c.height * 0.75, k);
       run.draw.push(() => {
         frameRect(r.left - 2, r.top - 1, r.width + 4, r.height + 2, BLUE, 1);
         ctx.fillStyle = "#fff";
@@ -182,6 +194,7 @@
       yield;
     }
     show(l);
+    settle(l);
     a.shape = "arrow";
   }
 
@@ -205,6 +218,7 @@
         const k = ease(t / time), s = src(), d = rectOf(l);
         const x = mix(s.left, d.left, k), y = mix(s.top, d.top, k);
         ghost.style.transform = `translate(${x}px, ${y}px)`;
+        ghost.style.opacity = mix(0.7, 1, k);
         Object.assign(a, grip({ left: x, top: y, width: s.width, height: s.height }));
         run.draw.push(() => {
           frameRect(s.left, s.top, s.width, s.height, ORANGE, 1);
@@ -219,6 +233,7 @@
     const old = l.source.filter((k) => k.kind === "text");
     l.inside.concat(l).filter((k) => k.kind === "text" && !k.done).forEach((k, i) => old[i] && (k.stale = staleText(old[i].el)));
     [l, ...l.inside].forEach((k) => k.kind !== "text" && show(k));
+    settle(l);
     blip(560, 0.05, 0.1);
     a.shape = "arrow";
     yield* hold(80);
@@ -254,6 +269,18 @@
       yield;
     }
   }
+  // Opening: fly in from the edges and circle the logo while the page fades away.
+  function* gather(a) {
+    a.orbiting = true;
+    const i = run.agents.indexOf(a), radius = SWARM.orbitRadius * (0.8 + random() * 0.6);
+    for (let t = 0; ; t += run.real) {
+      const angle = (i / run.agents.length + t / 2600) * 2 * PI;
+      const k = 1 - Math.exp(-run.real / mix(1100, 200, ease(min(t / 900, 1)))); // slow to leave, then keen
+      a.x = mix(a.x, innerWidth / 2 + Math.cos(angle) * radius, k);
+      a.y = mix(a.y, innerHeight / 2 + Math.sin(angle) * radius, k);
+      yield;
+    }
+  }
   const mouse = { x: 0, y: 0, active: false };
   addEventListener("pointermove", (e) => {
     if (e.pointerType === "mouse") Object.assign(mouse, { x: e.clientX, y: e.clientY, active: true });
@@ -286,15 +313,27 @@
     ctx.fillText(text, x, y + 9.5);
     ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
   }
-  function selection(x, y, w, h, fill) {
-    if (fill) { ctx.fillStyle = "rgba(160,165,180,.22)"; ctx.fillRect(x, y, w, h); }
+  function placeholder(l, x, y, w, h) {
+    ctx.fillStyle = "#3b3b41";
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, min(l.radius || 0, w / 2, h / 2)); ctx.fill();
+  }
+  function paintFade(f) {
+    const r = rectOf(f.l), k = f.t / SWARM.dissolve;
+    if (r.bottom < 0 || r.top > innerHeight) return;
+    ctx.save();
+    if (f.solid) { ctx.globalAlpha = 1 - ease(k); placeholder(f.l, r.left, r.top, r.width, r.height); }
+    ctx.globalAlpha = 1 - ease(clamp(k * 1.6 - 0.6, 0, 1)); // the frame lingers, then goes
+    selection(r.left, r.top, r.width, r.height, true);
+    ctx.restore();
+  }
+  function selection(x, y, w, h, label) {
     frameRect(x, y, w, h, BLUE, 1.25);
     if (w < 24) return;
     for (const [hx, hy] of [[x, y], [x + w, y], [x, y + h], [x + w, y + h]]) {
       ctx.fillStyle = "#fff"; ctx.fillRect(hx - 3, hy - 3, 6, 6);
       frameRect(hx - 3, hy - 3, 6, 6, BLUE, 1);
     }
-    if (fill) pill(`${round(w)} × ${round(h)}`, x + w / 2, y + h + 8, BLUE);
+    if (label) pill(`${round(w)} × ${round(h)}`, x + w / 2, y + h + 8, BLUE);
   }
   function guide(x, snapped, alpha) {
     ctx.save();
@@ -354,6 +393,7 @@
   function paintCursor(a) {
     ctx.save();
     ctx.translate(a.x, a.y);
+    ctx.rotate(a.rot);
     ctx.lineJoin = ctx.lineCap = "round";
     ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1;
     if (strokes[a.shape]) {
@@ -367,6 +407,20 @@
     }
     ctx.restore();
   }
+
+  // Turn to face the way it flies while circling; settle upright to work.
+  function steer(a, dx, dy) {
+    const flying = a.orbiting && hypot(dx, dy) > 0.4;
+    if (a.orbiting && !flying) return;
+    const turn = (flying ? Math.atan2(dy, dx) + PI * 0.75 : 0) - a.rot;
+    a.rot += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-run.real / 110));
+  }
+
+  // Black cover used for the opening fade, with the site's mark in the middle.
+  const veil = document.createElement("div");
+  veil.className = "swarm-veil";
+  veil.setAttribute("aria-hidden", "true");
+  veil.innerHTML = `<b>${document.querySelector(".mark b").textContent}</b>`;
 
   // ---------- control bar ----------
   const bar = document.createElement("div");
@@ -412,7 +466,8 @@
     const H = innerHeight;
     a.busy = true;
     a.orbiting = false;
-    for (const l of run.layers) {
+    if (run.intro) return gather(a);
+    if (!run.live) for (const l of run.layers) {
       if (l.done || l.taken || (l.dep && !l.dep.done)) continue;
       const r = rectOf(l);
       if (r.top > H) continue;
@@ -430,13 +485,37 @@
   }
 
   function stepTour(dt) {
-    if ((run.wait -= dt) > 0) return;
+    if ((run.wait -= dt) > 0) { run.pos = scrollY; return; }
     if (Math.abs(scrollY - run.pos) > 4) return cancel(); // scrollbar or find-in-page moved it
-    // Ease off while there is unbuilt work in the upper part of the screen.
-    const behind = run.layers.some((l) => !l.done && rectOf(l).top < innerHeight * 0.45);
-    run.v = mix(run.v, behind ? 0 : SWARM.tourSpeed, 0.05);
-    run.pos = min(run.pos + (run.v * dt) / 1000, document.documentElement.scrollHeight - innerHeight);
+    // Cruise when the screen is finished, crawl while it is being built, and brake only if
+    // unbuilt work is about to leave at the top. Smoothing twice keeps the speed changes soft.
+    const top = run.top / innerHeight, end = document.documentElement.scrollHeight - innerHeight;
+    const want = mix(SWARM.tourCrawl, SWARM.tourSpeed, ease(clamp((top - 0.7) / 0.3, 0, 1)))
+      * ease(clamp((top - 0.05) / 0.25, 0, 1)) * clamp((end - run.pos) / 240, 0.08, 1);
+    const k = 1 - Math.exp(-dt / 260);
+    run.want = mix(run.want, want, k);
+    run.v = mix(run.v, run.want, k);
+    run.pos = min(run.pos + (run.v * dt) / 1000, end);
     scrollTo({ top: run.pos, behavior: "instant" });
+  }
+
+  // Opening, timed on the frame clock so a background tab simply waits.
+  function stepIntro() {
+    run.veil = ease(min(run.clock / SWARM.fadeOut, 1));
+    if (run.veil === 1 && !run.ready) { // out of sight: clear the page
+      run.ready = true;
+      run.layers.forEach(show);
+      if (run.replay) scrollTo({ top: 0, behavior: "instant" });
+      run.layers = collect();
+      run.count = 0;
+      run.layers.forEach(hide);
+    }
+    if (run.clock > SWARM.fadeOut + SWARM.gather) endIntro();
+  }
+  function endIntro() {
+    run.intro = false;
+    bar.classList.remove("scan");
+    run.agents.forEach((a) => { a.job = null; a.orbiting = false; });
   }
 
   function frame(now) {
@@ -448,26 +527,37 @@
     run.dt = real * run.speed;
     run.now += run.dt;
     run.draw = [];
+    if (run.intro) stepIntro();
+    else if (run.veil) run.veil = max(0, run.veil - real / 350);
+    veil.style.opacity = run.veil;
     // Anything already scrolled past (or filtered away) is simply finished.
-    for (const l of run.layers) {
+    run.top = Infinity; // highest unbuilt thing
+    if (!run.intro) for (const l of run.layers) {
       if (l.done) continue;
       const r = rectOf(l);
       if (r.bottom < -40 || !(r.width || r.height)) show(l);
+      else if (!l.el.closest(".dock")) run.top = min(run.top, r.top);
     }
-    if (run.tour) stepTour(run.dt);
+    if (run.tour && !run.intro) stepTour(run.dt);
     for (const a of run.agents) {
       if (!a.job || (mouse.active && !a.busy && !a.orbiting)) a.job = nextJob(a);
+      const { x, y } = a;
       if (a.job.next().done) { a.job = null; a.busy = false; }
+      steer(a, a.x - x, a.y - y);
     }
     fit();
-    run.layers.forEach((l) => l.stale && paintStale(l));
+    run.fades = run.fades.filter((f) => (f.t += run.dt) < SWARM.dissolve);
+    run.fades.forEach((f) => f.solid && paintFade(f));
+    if (!run.intro) run.layers.forEach((l) => l.stale && paintStale(l));
+    run.fades.forEach((f) => f.solid || paintFade(f));
     run.draw.forEach((d) => d());
     run.agents.forEach(paintCursor);
-    ui(".n-layers").textContent = `${run.count} / ${run.layers.length} layers`;
-    ui("progress").value = run.count / run.layers.length;
-    if (!run.live && run.count === run.layers.length && !run.agents.some((a) => a.busy)) finish();
-    requestAnimationFrame(tick);
+    ui(".n-layers").textContent = run.intro ? "Scanning page…" : `${run.count} / ${run.layers.length} layers`;
+    ui("progress").value = run.intro ? 0 : run.count / run.layers.length;
+    if (!run.intro && !run.live && run.count === run.layers.length && !run.agents.some((a) => a.busy)) finish();
+    raf = requestAnimationFrame(tick);
   }
+  let raf = 0;
   function tick(now) {
     try { frame(now); } catch (e) { console.error(e); stop(); } // never leave the page half built
   }
@@ -475,9 +565,10 @@
   // Everything is built: drop the controls and, where there is a mouse, keep the cursors around it.
   function finish() {
     if (!run || run.live) return;
-    if (!mouse.active && !matchMedia("(any-hover: hover) and (any-pointer: fine)").matches) return stop();
+    if (!mouse.active && !matchMedia("(any-hover: hover) and (any-pointer: fine)").matches) return stop(true);
     setTour(false);
-    run.layers.forEach(show);
+    if (run.intro) endIntro();
+    reveal(run.layers);
     run.agents.forEach((a) => { if (a.busy) { a.job?.return(); a.job = null; a.busy = false; } });
     run.live = true;
     run.speed = 1;
@@ -485,36 +576,41 @@
     setTimeout(() => { if (run?.live) bar.remove(); }, 500);
   }
 
-  function stop() {
+  function stop(soft) {
     if (!run) return;
-    run.layers.forEach(show);
+    if (soft) reveal(run.layers); else run.layers.forEach(show);
     document.querySelectorAll(".sw-ghost").forEach((g) => g.remove());
     run = null;
-    canvas.classList.add("out");
-    bar.classList.add("out");
-    setTimeout(() => { if (!run) { canvas.remove(); bar.remove(); } }, 500);
+    [canvas, bar, veil].forEach((e) => e.classList.add("out"));
+    setTimeout(() => { if (!run) [canvas, bar, veil].forEach((e) => e.remove()); }, 500);
   }
 
-  async function start() {
-    if (run || reduced.matches) return;
-    const n = innerWidth < 700 ? SWARM.agentsSmall : SWARM.agents;
-    const state = run = { layers: collect(), agents: [], count: 0, speed: 1, tour: null, wait: SWARM.tourDelay, v: 0, pos: scrollY, now: 0, clock: 0, real: 0, live: false, nextGuide: 2500, draw: [], dt: 0 };
-    run.layers.forEach(hide);
-    for (let i = 0; i < n; i++) run.agents.push({ x: innerWidth * random(), y: innerHeight * (i % 2 ? -0.05 : 1.05), color: COLORS[i % COLORS.length], shape: "arrow", job: null, busy: false, orbiting: false });
+  // On replay the current page, built or not, fades away first and its cursors carry on from where they are.
+  function start(replay) {
+    if (reduced.matches) return;
+    cancelAnimationFrame(raf);
+    const old = run, n = innerWidth < 700 ? SWARM.agentsSmall : SWARM.agents;
+    old?.agents.forEach((a) => a.job?.return());
+    run = { layers: old?.layers || [], agents: [], count: 0, speed: 1, tour: null, wait: SWARM.tourDelay, v: 0, want: 0, top: 0, pos: scrollY, now: 0, clock: 0, real: 0, live: false, nextGuide: 2500, draw: [], fades: [], dt: 0, intro: true, ready: false, veil: 0, replay };
+    for (let i = 0; i < n; i++) {
+      const side = i % 2 ? -0.05 : 1.05, across = random();
+      const from = old?.agents[i] || (i % 4 < 2 ? { x: innerWidth * side, y: innerHeight * across } : { x: innerWidth * across, y: innerHeight * side });
+      run.agents.push({ x: from.x, y: from.y, rot: from.rot || 0, color: COLORS[i % COLORS.length], shape: "arrow", job: null, busy: false, orbiting: false });
+    }
     ui(".n-agents").textContent = n;
     ui(".speed").textContent = "1×";
-    [canvas, bar].forEach((e) => e.classList.remove("out"));
-    document.body.append(canvas, bar);
+    veil.style.opacity = 0;
+    bar.classList.add("scan");
+    [canvas, bar, veil].forEach((e) => e.classList.remove("out"));
+    document.body.append(veil, canvas, bar);
     setTour(true);
-    await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))]);
-    if (run !== state) return;
-    run.pos = scrollY;
     run.last = performance.now();
-    requestAnimationFrame(tick);
+    raf = requestAnimationFrame(tick);
   }
 
   const replay = document.querySelector(".replay");
   replay.hidden = reduced.matches;
-  replay.addEventListener("click", () => { stop(); scrollTo({ top: 0, behavior: "instant" }); start(); });
-  start();
+  replay.addEventListener("click", () => start(true));
+  // Let the finished page be seen, in its own fonts, before it is taken apart.
+  Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))]).then(() => setTimeout(() => run || start(), 350));
 })();
