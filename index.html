@@ -9,6 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Caveat:wght@600&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <!-- Keeps the page covered until swarm.js starts, so the finished page never flashes first -->
+  <script>matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.add("prebuild")</script>
 </head>
 <body>
   <!-- Elements with data-fill get their cards, lists and links from content.js: edit those there. -->

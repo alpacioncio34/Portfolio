@@ -7,7 +7,7 @@
     agentsSmall: 9,   // cursors on phones
     travel: 1500,     // cursor speed between jobs, px/s
     msPerChar: 20,    // typing speed
-    fadeOut: 700,     // ms for the live page to fade away at the start
+    fadeOut: 700,     // ms for the live page to fade away on replay
     gather: 1300,     // ms the cursors then circle the logo before they start
     dissolve: 450,    // ms for a placeholder to melt into the real thing
     tourSpeed: 230,   // auto-scroll past finished parts, px/s
@@ -591,7 +591,7 @@
     cancelAnimationFrame(raf);
     const old = run, n = innerWidth < 700 ? SWARM.agentsSmall : SWARM.agents;
     old?.agents.forEach((a) => a.job?.return());
-    run = { layers: old?.layers || [], agents: [], count: 0, speed: 1, tour: null, wait: SWARM.tourDelay, v: 0, want: 0, top: 0, pos: scrollY, now: 0, clock: 0, real: 0, live: false, nextGuide: 2500, draw: [], fades: [], dt: 0, intro: true, ready: false, veil: 0, replay };
+    run = { layers: old?.layers || [], agents: [], count: 0, speed: 1, tour: null, wait: SWARM.tourDelay, v: 0, want: 0, top: 0, pos: scrollY, now: 0, clock: replay ? 0 : SWARM.fadeOut, real: 0, live: false, nextGuide: 2500, draw: [], fades: [], dt: 0, intro: true, ready: false, veil: 0, replay };
     for (let i = 0; i < n; i++) {
       const side = i % 2 ? -0.05 : 1.05, across = random();
       const from = old?.agents[i] || (i % 4 < 2 ? { x: innerWidth * side, y: innerHeight * across } : { x: innerWidth * across, y: innerHeight * side });
@@ -599,10 +599,11 @@
     }
     ui(".n-agents").textContent = n;
     ui(".speed").textContent = "1×";
-    veil.style.opacity = 0;
+    veil.style.opacity = replay ? 0 : 1; // the first build starts already covered
     bar.classList.add("scan");
     [canvas, bar, veil].forEach((e) => e.classList.remove("out"));
     document.body.append(veil, canvas, bar);
+    document.documentElement.classList.remove("prebuild");
     setTour(true);
     run.last = performance.now();
     raf = requestAnimationFrame(tick);
@@ -611,6 +612,6 @@
   const replay = document.querySelector(".replay");
   replay.hidden = reduced.matches;
   replay.addEventListener("click", () => start(true));
-  // Let the finished page be seen, in its own fonts, before it is taken apart.
-  Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))]).then(() => setTimeout(() => run || start(), 350));
+  // Wait for the fonts, so the layers are measured at their real size.
+  Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))]).then(() => run || start());
 })();
