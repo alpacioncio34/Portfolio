@@ -9,6 +9,7 @@ Static site with no build step. Open `index.html`, or serve the folder:
 - `render.js` turns `content.js` into HTML; touch it only to change how a card is built.
 - `styles.css` sets the palette and fonts at the top.
 - `main.js` runs the nav highlight, process tabs, project filter, the clock and the copy-email button. Tools in the stack that appear in a project's `tags` become buttons that show those projects.
+- `ghostnet.js` is the trained fruit classifier: the weights and a small forward pass, no library. `scenes.js` shows its real feature maps. After retraining, the weights have to be exported again.
 - `scenes.js` draws the live sketch on each card (chosen with `scene` in `content.js`) and flies the hero drone. Sketches only run while on screen.
 - `swarm.js` is the build animation: the page starts covered (on replay it fades out), cursors gather round the logo, then rebuild it as you scroll. It finds the boxes and text by itself, so new content needs no markup. Everything that can be built goes to the nearest free cursor; cursors without a job leave the screen until they are needed.
   - Once the page is built a few cursors (`friends`) stay with the mouse. They chase and circle it, get knocked away when it runs into them, scatter on a click, and now and then select something nearby to check it.

@@ -19,28 +19,31 @@ const seen = new IntersectionObserver((entries) => entries.forEach((e) => {
 }), { rootMargin: "-50% 0px -50% 0px" });
 $$("main > section").forEach((s) => seen.observe(s));
 
-// ---------- process tabs ----------
-const tabs = $$(".tabs button");
-function selectTab(tab) {
-  if (tab.getAttribute("aria-selected") === "true") return;
-  tabs.forEach((t) => {
-    const on = t === tab;
-    t.setAttribute("aria-selected", on);
-    t.tabIndex = on ? 0 : -1;
-    document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
-  });
-  redraw(document.getElementById(tab.getAttribute("aria-controls")));
-}
-tabs.forEach((tab, i) => {
-  tab.addEventListener("click", () => selectTab(tab));
-  tab.addEventListener("keydown", (e) => {
-    const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-    if (!d) return;
-    const next = tabs[(i + d + tabs.length) % tabs.length];
-    next.focus();
-    selectTab(next);
+// ---------- tabs ----------
+$$("[role=tablist]").forEach((list) => {
+  const tabs = [...list.children];
+  function selectTab(tab) {
+    if (tab.getAttribute("aria-selected") === "true") return;
+    tabs.forEach((t) => {
+      const on = t === tab;
+      t.setAttribute("aria-selected", on);
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+    });
+    redraw(document.getElementById(tab.getAttribute("aria-controls")));
+  }
+  tabs.forEach((tab, i) => {
+    tab.addEventListener("click", () => selectTab(tab));
+    tab.addEventListener("keydown", (e) => {
+      const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (!d) return;
+      const next = tabs[(i + d + tabs.length) % tabs.length];
+      next.focus();
+      selectTab(next);
+    });
   });
 });
+$(".dial input")?.addEventListener("input", (e) => (e.target.nextElementSibling.value = e.target.value));
 
 // ---------- project filter ----------
 const cards = $$(".bento .project");

@@ -7,14 +7,14 @@ const CONTENT = {
   // ---------- HERO ----------
   stats: [
     { value: "3rd", label: "Year of BSc" },
-    { value: "~9.6k", label: "Model params" },
-    { value: "~80%", label: "Val. accuracy" },
+    { value: "9,626", label: "Model params" },
+    { value: "82.5%", label: "Val. accuracy" },
   ],
 
   // Numbered 01, 02, 03... automatically.
   highlights: [
     { tag: "Racing", title: "ARUS Racing", text: "Autonomous driving and control software for Formula Student Driverless." },
-    { tag: "Vision", title: "Image Classifier", text: "10 fruit classes at 64x64 with a GhostNet under 10k parameters." },
+    { tag: "Vision", title: "GhostNet", text: "Ten fruits told apart with 9,626 parameters. It runs live on this page." },
     { tag: "Drones", title: "Drone Control", text: "Commands, telemetry and obstacle simulation over MAVLink." },
   ],
   heroTags: ["ROS2", "C++", "Python", "PyTorch", "ArduPilot", "Docker"],
@@ -33,14 +33,15 @@ const CONTENT = {
     },
   ],
   points: [
-    { title: "Next project: Drone Manager", text: "An MVC system connecting phone, backend and onboard computer." },
+    { title: "Next semester", text: "A visual awareness system for mobile robots." },
+    { title: "Also planned: Drone Manager", text: "An MVC system connecting phone, backend and onboard computer." },
     { title: "Further training", text: "Machine Learning and AI engineering: LLMs, RAG and model deployment." },
     { title: "Languages", text: "Spanish (native), English (advanced), German (basic)." },
   ],
 
   // ---------- WORK ----------
   // Each block is one big card. "scene" is the live sketch on it, drawn by scenes.js:
-  // "track", "fruit", "drone", "disk" or "relay". Leave it out for a card without one.
+  // "track", "ghostnet", "drone", "aware" or "relay". Leave it out for a card without one.
   jobs: [
     {
       label: "Formula Student Driverless",
@@ -66,17 +67,50 @@ const CONTENT = {
   ],
 
   // ---------- PROJECTS ----------
+  // "size" is optional: "wide" fills the row, "split" fills it with the sketch beside the text.
+  // "notes" (optional) are tabs under the card, each with its own sketch: "pointwise", "distill" or "dropout".
   // One filter button per name here. A project's "filter" must match one of them.
-  filters: ["Robotics", "AI", "Security"],
+  filters: ["Robotics", "AI"],
   projects: [
     {
       filter: "AI",
+      size: "wide",
       label: "Computer vision",
       date: "2026",
-      title: "Image Classifier",
-      scene: "fruit",
-      text: "A GhostNet with ~9.6k parameters that classifies 10 fruit classes at 64x64, trained with heavy GPU data augmentation. Reached ~80% validation accuracy.",
-      tags: ["PyTorch", "GhostNet"],
+      title: "GhostNet: a fruit classifier in 9,626 parameters",
+      scene: "ghostnet",
+      text: "The limit was 10,000 parameters for ten kinds of fruit. I compared 22 small architectures, and GhostNet came out ahead: trained the same way, it beat my ResNet by 6.6 points. What you see above is the trained network itself, running in your browser.",
+      metrics: [
+        { value: "82.5%", label: "Validation accuracy, copies of training images removed" },
+        { value: "+6.6 pts", label: "Over a ResNet of the same size" },
+        { value: "60%", label: "Of the parameters are pointwise" },
+        { value: "1.8M", label: "Multiply-adds per image" },
+      ],
+      notes: [
+        {
+          tab: "Pointwise",
+          title: "Split the convolution in two",
+          text: "A standard 3×3 convolution looks at neighbouring pixels and mixes channels in one go, and pays for both at once. A Ghost module splits the work. A pointwise 1×1 convolution mixes the channels to make half of the output. A depthwise 3×3, with one small filter per channel, derives the other half from it. The saving pays for more channels and more layers.",
+          formula: "16·26 + 26·9 = 650, not 16·52·9 = 7,488",
+          scene: "pointwise",
+        },
+        {
+          tab: "Distillation",
+          title: "Learn from a bigger network",
+          text: "A frozen ConvNeXt-Tiny acts as teacher. A label only says “mango”; the teacher also says how much the photo looks like an orange. Raising the temperature brings that out. Every image was scored by a teacher head that had not trained on it, so it can't just repeat the answers. <strong>The outcome:</strong> my best run, the final one, trained without distillation, so I left it switched off.",
+          formula: "0.3 · CE(label) + 0.7 · T² · KL(teacher ‖ student)",
+          scene: "distill",
+        },
+        {
+          tab: "Dropout",
+          title: "Don't lean on one feature",
+          text: "Just before the last layer, the image is down to 44 numbers. During training each one is switched off 10% of the time and the rest are scaled up to compensate, so the network can't depend on any single one. I kept the rate low: in my earlier ResNet, more regularisation cost training accuracy and gained nothing in validation. Strong augmentation and averaged weights (EMA) do the rest.",
+          formula: "training: x · mask / 0.9, testing: x",
+          scene: "dropout",
+        },
+      ],
+      tags: ["PyTorch", "GhostNet", "Knowledge distillation"],
+      link: { title: "Code on GitHub", url: "https://github.com/alpacioncio34/Fruit-Classifyer" },
     },
     {
       filter: "Robotics",
@@ -88,22 +122,23 @@ const CONTENT = {
       tags: ["ArduPilot", "MAVLink", "Gazebo", "ESP32"],
     },
     {
-      filter: "Security",
-      label: "Cybersecurity",
-      date: "2025",
-      title: "Cyber Lab",
-      scene: "disk",
-      text: "Offensive tooling against vulnerable VMs I designed, system auditing and defence, and disk image forensics with Autopsy.",
-      tags: ["Kali Linux", "VMs", "Autopsy"],
-    },
-    {
       filter: "Robotics",
       label: "Robotics",
-      date: "Up next",
+      date: "Planned",
       title: "Drone Manager",
       scene: "relay",
       text: "An MVC system connecting phone, backend and onboard computer, simulated with an ESP32 and a Raspberry Pi.",
       tags: ["MVC", "ESP32", "Raspberry Pi"],
+    },
+    {
+      filter: "Robotics",
+      size: "split",
+      label: "Robotics",
+      date: "Next semester",
+      title: "Visual awareness for mobile robots",
+      scene: "aware",
+      text: "A robot that uses its camera to know what is around it, and takes that into account when it moves. This is my project for next semester and the design is still open: the sketch shows the idea, not a result. Point at it to be the person in its way.",
+      tags: ["Computer vision", "Mobile robots"],
     },
   ],
 
