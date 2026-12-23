@@ -10,6 +10,9 @@ function crossfade(change) {
   return t;
 }
 
+// Ask the cursors to build this part again (swarm.js); without them it is simply there.
+const redraw = (...parts) => document.dispatchEvent(new CustomEvent("rebuild", { detail: parts }));
+
 // ---------- nav highlight ----------
 const seen = new IntersectionObserver((entries) => entries.forEach((e) => {
   if (e.isIntersecting) $$(".dock nav a").forEach((a) => a.toggleAttribute("aria-current", a.hash === `#${e.target.id}`));
@@ -19,12 +22,14 @@ $$("main > section").forEach((s) => seen.observe(s));
 // ---------- process tabs ----------
 const tabs = $$(".tabs button");
 function selectTab(tab) {
+  if (tab.getAttribute("aria-selected") === "true") return;
   tabs.forEach((t) => {
     const on = t === tab;
     t.setAttribute("aria-selected", on);
     t.tabIndex = on ? 0 : -1;
     document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
   });
+  redraw(document.getElementById(tab.getAttribute("aria-controls")));
 }
 tabs.forEach((tab, i) => {
   tab.addEventListener("click", () => selectTab(tab));
@@ -48,8 +53,10 @@ function filterCards(btn, keep) {
   const t = filtering = crossfade(() => {
     byTool.hidden = btn !== byTool;
     filters.forEach((b) => b.setAttribute("aria-pressed", b === btn));
+    const fresh = cards.filter((p) => p.hidden && keep(p));
     cards.forEach((p) => (p.hidden = !keep(p)));
     $(".bento").toggleAttribute("data-one", cards.filter((p) => !p.hidden).length === 1);
+    if (fresh.length) redraw(...fresh);
   });
   Promise.resolve(t?.finished).finally(() => { if (t === filtering) cards.forEach((p) => (p.style.viewTransitionName = "")); });
 }
@@ -67,7 +74,6 @@ $$("[data-tool]").forEach((b) => b.addEventListener("click", () => {
   byTool.focus({ preventScroll: true });
   $("#projects").scrollIntoView();
 }));
-$$('.hud a[href="#projects"]').forEach((a) => a.addEventListener("click", showAll));
 
 // ---------- my local time ----------
 function tellTime() {

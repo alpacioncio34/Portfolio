@@ -3,15 +3,18 @@
 // so layout, links and screen readers are unaffected. Cursors and guides are drawn on one canvas.
 (() => {
   const SWARM = {
-    agents: 18,       // cursors on desktop
-    agentsSmall: 9,   // cursors on phones
-    travel: 1500,     // cursor speed between jobs, px/s
-    msPerChar: 20,    // typing speed
+    agents: 18,       // most cursors at work at once, on desktop
+    agentsSmall: 9,   // the same on phones
+    spare: 2,         // cursors without a job that may stay in sight during the build; the rest leave until needed
+    friends: 5,       // cursors that keep the mouse company once the page is built
+    travel: 2100,     // cursor speed between jobs, px/s
+    msPerChar: 17,    // typing speed
+    checkEvery: 2400, // ms between the friends' little checks (select something, measure it)
     fadeOut: 700,     // ms for the live page to fade away on replay
-    gather: 1500,     // ms the cursors then swarm round the logo before they start
-    dissolve: 450,    // ms for a placeholder to melt into the real thing
-    tourSpeed: 230,   // auto-scroll past finished parts, px/s
-    tourCrawl: 80,    // auto-scroll while something on screen is being built, px/s
+    gather: 1250,     // ms the cursors then swarm round the logo before they start
+    dissolve: 520,    // ms for a placeholder to melt into the real thing
+    tourSpeed: 420,   // auto-scroll past finished parts, px/s
+    tourCrawl: 135,   // auto-scroll while something on screen is being built, px/s
     tourDelay: 1500,  // ms before auto-scroll starts
     guideEvery: 5000, // ms between ruler guides
     // Free cursors are a flock with real momentum. Distances in px, speeds in px/s.
@@ -32,6 +35,7 @@
   const { max, min, random, hypot, round, PI } = Math;
   const clamp = (v, a, b) => min(max(v, a), b);
   const ease = (t) => t * t * (3 - 2 * t);
+  const glide = (t) => t * t * t * (t * (6 * t - 15) + 10); // softer start and stop, like a hand
   const mix = (a, b, t) => a + (b - a) * t;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const hl = window.Highlight && CSS.highlights ? new Highlight() : null;
@@ -49,10 +53,10 @@
   }
   const ownText = (el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim());
 
-  function collect() {
+  function collect(roots = [document.querySelector(".dock"), document.querySelector("main")]) {
     const layers = [];
     const walk = (el, dep, inText) => {
-      if (el.matches("[hidden]") || !el.getClientRects().length) return;
+      if (el.matches(".rings, [hidden]") || !el.getClientRects().length) return;
       const add = (kind, d) => {
         const l = { kind, el, dep: d, done: false, taken: false };
         layers.push(l);
@@ -60,7 +64,8 @@
       };
       if (el.matches("svg, img, canvas")) return void (add("media", dep).solid = true);
       let box = dep;
-      if (!el.matches("section, main") && hasBox(el)) {
+      if (el.matches(".hero")) add("box", dep); // just its outline; nothing waits for it
+      else if (!el.matches("section, main") && hasBox(el)) {
         box = add("box", dep);
         // Repeated components are duplicated from their first sibling.
         const twin = [...el.parentElement.children].find((s) => s.tagName === el.tagName && s.className === el.className && s.getClientRects().length && hasBox(s));
@@ -82,13 +87,22 @@
       }
       for (const c of el.children) walk(c, box, inText);
     };
-    walk(document.querySelector(".dock"), null, false);
-    walk(document.querySelector("main"), null, false);
+    roots.forEach((el) => walk(el, null, false));
     layers.forEach((l) => {
       l.inside = layers.filter((k) => k !== l && l.el.contains(k.el));
       if (l.twin) l.source = layers.filter((k) => l.twin.contains(k.el));
+      if (!l.source?.length) l.twin = null; // its twin is outside what is being built
     });
+    measure(layers);
     return layers;
+  }
+  // Places are measured once, in page coordinates, so a frame never has to wait for layout.
+  function measure(layers) {
+    for (const l of layers) {
+      const r = (l.range || l.el).getBoundingClientRect();
+      l.fixed ??= !!l.el.closest(".dock");
+      l.page = { left: r.left, top: r.top + (l.fixed ? 0 : scrollY), width: r.width, height: r.height };
+    }
   }
 
   function hide(l) {
@@ -127,7 +141,11 @@
   function reveal(layers) {
     if (layers.some((l) => !l.done)) crossfade(() => layers.forEach(show));
   }
-  const rectOf = (l) => (l.range || l.el).getBoundingClientRect();
+  function rectOf(l) {
+    const { left, top: y, width, height } = l.page, top = l.fixed ? y : y - scrollY;
+    return { left, top, width, height, right: left + width, bottom: top + height };
+  }
+  new ResizeObserver(() => run && measure(run.layers)).observe(document.body);
 
   // ---------- sound (off until asked for) ----------
   let audio = null, lastTick = 0;
@@ -147,12 +165,12 @@
   // ---------- jobs: generators that yield once per frame ----------
   function* travel(a, target) {
     const x = a.x, y = a.y, p = target();
-    const d = hypot(p.x - x, p.y - y), time = clamp((d / SWARM.travel) * 1000, 160, 650);
+    const d = hypot(p.x - x, p.y - y), time = clamp(150 + (d / SWARM.travel) * 1000, 190, 720);
     const bend = (random() - 0.5) * min(d * 0.35, 120);
     const { vx, vy } = a; // leave with the speed it already had, so nothing jerks
     a.vx = a.vy = 0;
     for (let t = 0; t < time; t += run.dt) {
-      const k = ease(t / time), q = target(), b = Math.sin(k * PI) * bend;
+      const k = glide(t / time), q = target(), b = Math.sin(k * PI) * bend;
       const u = t / time, carry = (time / 1000) * u * (1 - u) ** 2;
       a.x = mix(x, q.x, k) - (b * (q.y - y)) / (d || 1) + vx * carry;
       a.y = mix(y, q.y, k) + (b * (q.x - x)) / (d || 1) + vy * carry;
@@ -162,12 +180,43 @@
   }
   function* hold(ms) { for (let t = 0; t < ms; t += run.dt) yield; }
 
+  // Hairlines are drawn with the pen: an anchor, a stretch, an anchor.
+  function* drawLine(a, l) {
+    a.shape = "pen";
+    yield* travel(a, () => { const r = rectOf(l); return { x: r.left, y: r.top }; });
+    const time = clamp(rectOf(l).width * 0.9, 300, 900);
+    for (let t = 0; t < time && !l.done; t += run.dt) {
+      const r = rectOf(l), w = r.width * glide(t / time);
+      a.x = r.left + w; a.y = r.top;
+      run.draw.push(() => {
+        ctx.fillStyle = BLUE; ctx.fillRect(r.left, r.top, w, 1.25);
+        for (const x of [r.left, r.left + w]) { ctx.fillStyle = "#fff"; ctx.fillRect(x - 3, r.top - 3, 6, 6); frameRect(x - 3, r.top - 3, 6, 6, BLUE, 1); }
+      });
+      yield;
+    }
+    show(l);
+    blip(700, 0.04, 0.08);
+    a.shape = "arrow";
+  }
+
+  // A friend with nothing to build checks a finished piece: selects it, reads its size, lets go.
+  function* check(a, l) {
+    a.shape = "arrow";
+    yield* travel(a, () => { const r = rectOf(l); return { x: r.right - 4, y: r.bottom - 4 }; });
+    for (let t = 0; t < 900; t += run.dt) {
+      const r = rectOf(l), alpha = min(1, t / 140, (900 - t) / 260), pad = 6 * (1 - glide(min(t / 260, 1)));
+      a.x = r.right - 4; a.y = r.bottom - 4;
+      run.draw.push(() => { ctx.save(); ctx.globalAlpha = max(alpha, 0); selection(r.left - pad, r.top - pad, r.width + 2 * pad, r.height + 2 * pad, true); ctx.restore(); });
+      yield;
+    }
+  }
+
   function* drawBox(a, l) {
     a.shape = "cross";
     yield* travel(a, () => { const r = rectOf(l); return { x: r.left, y: r.top }; });
     const r0 = rectOf(l), time = clamp(260 + hypot(r0.width, r0.height) * 0.6, 280, 850);
     for (let t = 0; t < time && !l.done; t += run.dt) {
-      const k = ease(t / time), r = rectOf(l), w = r.width * k, h = r.height * k;
+      const k = glide(t / time), r = rectOf(l), w = r.width * k, h = r.height * k;
       a.x = r.left + w; a.y = r.top + h;
       run.draw.push(() => { if (l.solid) placeholder(l, r.left, r.top, w, h); selection(r.left, r.top, w, h, true); });
       yield;
@@ -176,7 +225,6 @@
     settle(l, l.solid);
     blip(420, 0.05, 0.09);
     a.shape = "arrow";
-    yield* hold(120);
   }
   // The placeholder and its selection frame fade out over the finished layer; the cursor is free to go.
   const settle = (l, solid) => run.fades.push({ l, solid, t: 0 });
@@ -219,6 +267,7 @@
     const s0 = src(), d0 = rectOf(l);
     const ghost = l.twin.cloneNode(true);
     ghost.classList.add("sw-ghost");
+    for (const e of [ghost, ...ghost.querySelectorAll("*")]) e.classList.remove("sw-nobox", "sw-nomedia", "sw-notext");
     ghost.setAttribute("aria-hidden", "true");
     ghost.inert = true;
     ghost.style.cssText = `width:${s0.width}px;height:${s0.height}px`;
@@ -226,7 +275,7 @@
     try {
       const time = clamp(280 + hypot(d0.left - s0.left, d0.top - s0.top) * 0.7, 320, 800);
       for (let t = 0; t < time && !l.done; t += run.dt) {
-        const k = ease(t / time), s = src(), d = rectOf(l);
+        const k = glide(t / time), s = src(), d = rectOf(l);
         const x = mix(s.left, d.left, k), y = mix(s.top, d.top, k);
         ghost.style.transform = `translate(${x}px, ${y}px)`;
         ghost.style.opacity = mix(0.7, 1, k);
@@ -278,7 +327,7 @@
     if (e.pointerType !== "mouse" || !run || run.intro) return;
     mouse.still = 0;
     run.waves.push({ x: e.clientX, y: e.clientY, t: 0, size: SWARM.blast * 0.6, color: "#fff" });
-    for (const a of run.agents) {
+    for (const a of run.agents) if (!a.away) {
       const dx = a.x + a.ox - e.clientX, dy = a.y + a.oy - e.clientY, d = hypot(dx, dy) || 1;
       if (d < SWARM.blast) push(a, dx / d, dy / d, 1500 * (1 - d / SWARM.blast) + 150);
     }
@@ -287,7 +336,7 @@
 
   const between = ([a, b]) => mix(a, b, random());
   const temper = () => ({ // what makes each cursor fly its own way
-    vx: 0, vy: 0, ox: 0, oy: 0, spin: 0, stun: 0, trail: [], says: null, look: random() * 150,
+    vx: 0, vy: 0, ox: 0, oy: 0, spin: 0, stun: 0, trail: [], says: null, idle: 0, away: false, alpha: 1, pop: 0, last: "arrow",
     roam: between(SWARM.roam), cruise: between(SWARM.cruise), agile: between([3.5, 7]), pull: between([2, 3.6]),
     side: random() < 0.7 ? 0.75 : -0.75, seed: random() * 100, pace: between([0.5, 1.1]),
   });
@@ -310,7 +359,7 @@
   function mouseHits() {
     if (!mouse.active || run.intro) return;
     const sx = mouse.x - mouse.px, sy = mouse.y - mouse.py, len2 = sx * sx + sy * sy;
-    for (const a of run.agents) {
+    for (const a of run.agents) if (!a.away) {
       const ax = a.x + a.ox, ay = a.y + a.oy;
       const u = len2 ? clamp(((ax - mouse.px) * sx + (ay - mouse.py) * sy) / len2, 0, 1) : 1;
       let nx = ax - mouse.px - sx * u, ny = ay - mouse.py - sy * u;
@@ -331,7 +380,10 @@
     const T = run.intro ? { x: innerWidth / 2, y: innerHeight / 2, vx: 0, vy: 0 } : mouse.active ? mouse : null;
     const t = (run.clock / 1000) * a.pace + a.seed, wave = Math.sin(t * 1.3) * 0.6 + Math.sin(t * 2.9 + a.seed) * 0.4;
     let wx, wy; // the velocity it would like to have
-    if (T) {
+    if (a.away) { // off through the nearest side
+      const [dx, dy] = [[-1, 0, a.x], [1, 0, innerWidth - a.x], [0, 1, innerHeight - a.y]].sort((p, q) => p[2] - q[2])[0];
+      wx = dx * 900; wy = dy * 900;
+    } else if (T) {
       const dx = T.x - a.x, dy = T.y - a.y, d = hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
       const rush = clamp(hypot(T.vx, T.vy) / 900, 0, 1);
       const want = (a.roam + mouse.room) * (1 + 0.38 * wave);
@@ -356,7 +408,7 @@
     a.vx *= drag; a.vy *= drag;
     a.x += a.vx * h;
     a.y += a.vy * h;
-    if (run.intro) return; // they fly in from outside
+    if (run.intro || a.away) return; // flying in or out
     const R = innerWidth - 14, B = innerHeight - 14;
     if (a.x < 6 || a.x > R) { a.vx = Math.abs(a.vx) * (a.x < 6 ? 0.7 : -0.7); a.x = clamp(a.x, 6, R); }
     if (a.y < 6 || a.y > B) { a.vy = Math.abs(a.vy) * (a.y < 6 ? 0.7 : -0.7); a.y = clamp(a.y, 6, B); }
@@ -391,7 +443,7 @@
     mouseHits();
     mouse.px = mouse.x; mouse.py = mouse.y;
 
-    const free = run.agents.filter((a) => !a.busy), steps = Math.ceil(real / 9), h = real / 1000 / steps;
+    const free = run.agents.filter((a) => !a.busy && (!a.away || a.alpha > 0.02)), steps = Math.ceil(real / 9), h = real / 1000 / steps;
     const scrolled = scrollY - run.scroll; // scrolling drags the flock along a little
     run.scroll = scrollY;
     if (Math.abs(scrolled) < 300) free.forEach((a) => { a.vy -= scrolled * 2.2; });
@@ -405,6 +457,9 @@
     }
     for (const a of run.agents) {
       a.stun = max(0, a.stun - real / SWARM.recover);
+      a.alpha = mix(a.alpha, a.away ? 0 : 1, 1 - Math.exp(-real / (a.away ? 160 : 90)));
+      if (a.shape !== a.last) { a.last = a.shape; a.pop = 1; }
+      a.pop *= Math.exp(-real / 70);
       if (a.says && (a.says.t += real) > 1500) a.says = null;
       const p = [a.x + a.ox, a.y + a.oy], v = hypot(a.vx, a.vy);
       a.trail.push(p);
@@ -446,6 +501,12 @@
   function placeholder(l, x, y, w, h) {
     ctx.fillStyle = "#3b3b41";
     ctx.beginPath(); ctx.roundRect(x, y, w, h, min(l.radius || 0, w / 2, h / 2)); ctx.fill();
+    if (l.kind !== "media" || w < 60 || h < 50) return;
+    ctx.save(); // picture icon
+    ctx.translate(x + w / 2, y + h / 2);
+    ctx.strokeStyle = "#85858e"; ctx.lineWidth = 1.5; ctx.lineJoin = "round";
+    ctx.beginPath(); ctx.roundRect(-13, -10, 26, 20, 3); ctx.moveTo(-10, 7); ctx.lineTo(-3, -1); ctx.lineTo(2, 4); ctx.lineTo(6, 0); ctx.lineTo(11, 5); ctx.moveTo(7, -4.5); ctx.arc(5, -4.5, 2, 0, 7); ctx.stroke();
+    ctx.restore();
   }
   function paintFade(f) {
     const r = rectOf(f.l), k = f.t / SWARM.dissolve;
@@ -514,6 +575,7 @@
     ctx.restore();
   }
 
+  const PEN = new Path2D("M0 0 11 3.5 15 11 11 15 3.5 11ZM12.5 13.5 17 18"), NIB = new Path2D("M0 0 7 7");
   const ARROW = new Path2D("M0 0 18 7.2 10.4 10.2 7.4 18Z");
   const strokes = { // open shapes, centred on the hot spot
     cross: new Path2D("M-9 0H9M0-9V9"),
@@ -521,9 +583,10 @@
     ew: new Path2D("M-9 0H9M-5-4-9 0-5 4M5-4 9 0 5 4"),
   };
   function paintCursor(a) {
+    if (a.alpha < 0.02) return;
     const x = a.x + a.ox, y = a.y + a.oy, v = a.busy ? 0 : hypot(a.vx, a.vy);
     ctx.save();
-    ctx.globalAlpha = a.busy ? 1 : mix(0.35, 1, (run.calm - 0.4) / 0.6);
+    ctx.globalAlpha = a.alpha * (a.busy ? 1 : mix(0.35, 1, (run.calm - 0.4) / 0.6));
     for (let i = 1; i < a.trail.length; i++) { // tapering wake
       const [p, q] = [a.trail[i - 1], a.trail[i]], f = i / a.trail.length;
       ctx.strokeStyle = a.color; ctx.lineCap = "round"; ctx.lineWidth = 5 * f;
@@ -536,12 +599,16 @@
       ctx.rotate(dir); ctx.scale(1 + s, 1 - s); ctx.rotate(-dir);
     }
     ctx.rotate(a.rot);
+    ctx.scale(1 - a.pop * 0.45, 1 - a.pop * 0.45); // a small pop when it changes tool
     ctx.lineJoin = ctx.lineCap = "round";
     ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1;
     if (strokes[a.shape]) {
       ctx.strokeStyle = "#fff"; ctx.lineWidth = 4.5; ctx.stroke(strokes[a.shape]);
       ctx.shadowColor = "transparent";
       ctx.strokeStyle = a.color; ctx.lineWidth = 2; ctx.stroke(strokes[a.shape]);
+    } else if (a.shape === "pen") {
+      ctx.fillStyle = a.color; ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.6;
+      ctx.fill(PEN); ctx.shadowColor = "transparent"; ctx.stroke(PEN); ctx.stroke(NIB);
     } else {
       const arrow = (fill, line) => { ctx.fillStyle = fill; ctx.strokeStyle = line; ctx.lineWidth = 1.6; ctx.fill(ARROW); ctx.shadowColor = "transparent"; ctx.stroke(ARROW); };
       if (a.shape === "dup") { ctx.translate(5, 5); arrow("#fff", a.color); ctx.translate(-5, -5); }
@@ -583,10 +650,10 @@
   bar.className = "swarm-bar";
   bar.setAttribute("role", "group");
   bar.setAttribute("aria-label", "Page build controls");
-  bar.innerHTML = `<span class="faces" aria-hidden="true">${NAMES.slice(0, 5).map((n, i) => `<i style="background:${COLORS[i]}">${n[0]}</i>`).join("")}</span>
-    <span><b class="n-agents"></b> agents</span><span class="n-layers"></span><progress max="1" value="0" aria-label="Build progress"></progress>
+  bar.innerHTML = `<span class="faces" aria-hidden="true"></span>
+    <span class="count"><b class="n-agents">0</b> building</span><span class="n-layers"></span><progress max="1" value="0" aria-label="Build progress"></progress>
     <button type="button" class="tour"></button><button type="button" class="speed" aria-label="Build speed">1×</button>
-    <button type="button" class="sound" aria-pressed="false">Tap for sound</button><button type="button" class="skip" aria-label="Skip the animation">✕</button>`;
+    <button type="button" class="sound" aria-pressed="false">Tap for sound</button><button type="button" class="again" hidden>Replay</button><button type="button" class="skip" aria-label="Skip the animation">✕</button>`;
   const ui = (s) => bar.querySelector(s);
   function setTour(on) {
     if (!run || run.tour === on) return;
@@ -604,7 +671,22 @@
     ui(".sound").textContent = on ? "Mute" : "Tap for sound";
     ui(".sound").setAttribute("aria-pressed", on);
   };
-  ui(".skip").onclick = () => finish();
+  ui(".skip").onclick = () => (run?.live ? closeBar() : finish());
+  ui(".again").onclick = () => start(true);
+  const say = (sel, text) => { const e = ui(sel); if (e.textContent !== text) e.textContent = text; };
+  function closeBar() {
+    bar.classList.add("out");
+    setTimeout(() => { if (!run || run.live) bar.remove(); }, 500);
+  }
+  function updateBar(real) {
+    if (run.live || (run.barWait -= real) > 0) return;
+    run.barWait = 180;
+    const busy = run.agents.filter((a) => a.busy), faces = busy.slice(0, 5).map((a) => `<i style="background:${a.color}">${a.name[0]}</i>`).join("");
+    if (faces !== run.faces) ui(".faces").innerHTML = run.faces = faces;
+    say(".n-agents", String(busy.length));
+    say(".n-layers", run.intro ? "Scanning page…" : `${run.count} / ${run.layers.length} layers`);
+    ui("progress").value = run.intro ? 0 : run.count / run.layers.length;
+  }
 
   // Any scrolling of your own takes over from the tour.
   const cancel = () => setTour(false);
@@ -618,22 +700,80 @@
   addEventListener("beforeprint", () => stop());
 
   // ---------- main loop ----------
-  function nextJob(a) {
-    const H = innerHeight;
-    if (!run.intro && !run.live) for (const l of run.layers) {
+  function jobFor(a, l, r) {
+    if (l.kind === "box" && !l.twin && !run.live && r.width > 300 && r.height > 120 && run.now > run.nextGuide) {
+      run.nextGuide = run.now + SWARM.guideEvery;
+      return pullGuide(a, l); // l itself stays up for grabs
+    }
+    l.taken = true;
+    if (l.kind === "text") return typeText(a, l);
+    if (l.twin) return duplicate(a, l);
+    return l.kind === "box" && r.height <= 3 && r.width > 60 ? drawLine(a, l) : drawBox(a, l);
+  }
+  // Everything that can be built right now goes to the nearest free cursor. Those out of sight come in only if needed.
+  function assign() {
+    const free = run.agents.filter((a) => !a.busy && a.stun < 0.4);
+    for (const l of run.layers) {
+      if (!free.length) return;
       if (l.done || l.taken || (l.dep && !l.dep.done)) continue;
       const r = rectOf(l);
-      if (r.top > H) continue;
-      if (l.twin && !l.source.every((k) => k.done)) continue;
-      if (l.kind === "box" && !l.twin && r.width > 300 && r.height > 120 && run.now > run.nextGuide) {
-        run.nextGuide = run.now + SWARM.guideEvery;
-        return pullGuide(a, l);
-      }
-      l.taken = true;
-      return l.kind === "text" ? typeText(a, l) : l.twin ? duplicate(a, l) : drawBox(a, l);
+      if (r.top > innerHeight - 10 || r.left > innerWidth) continue;
+      if (l.twin && !l.source.every((k) => k.done || k.kind === "text")) continue;
+      const cost = (a) => (a.away ? 650 : hypot(a.x - r.left, a.y - r.top));
+      const a = free.reduce((p, q) => (cost(q) < cost(p) ? q : p));
+      free.splice(free.indexOf(a), 1);
+      if (a.away) enter(a, r.left, r.top);
+      a.job = jobFor(a, l, r);
+      a.busy = true;
     }
-    return null;
   }
+  // Come in over the side of the screen nearest to (x, y).
+  function enter(a, x, y) {
+    const W = innerWidth, H = innerHeight, near = min(x, W - x, H - y);
+    a.x = near === x ? -24 : near === W - x ? W + 24 : clamp(x + (random() - 0.5) * 300, 0, W);
+    a.y = near === H - y ? H + 24 : clamp(y + (random() - 0.5) * 200, 0, H);
+    Object.assign(a, { away: false, alpha: 0.05, idle: 0, vx: 0, vy: 0, trail: [] });
+  }
+  // Nobody hangs around: cursors without a job leave, apart from a few.
+  function crew(real) {
+    if (run.intro) return;
+    const idle = run.agents.filter((a) => (a.idle = a.busy ? 0 : a.idle + real) && !a.away).sort((a, b) => b.idle - a.idle);
+    const room = !run.live ? SWARM.spare : mouse.active ? SWARM.friends : 0;
+    idle.slice(0, max(0, idle.length - room)).forEach((a) => { if (a.idle > 250) a.away = true; });
+    if (!run.live || !mouse.active || run.calm < 0.95) return;
+    if (idle.length + run.agents.filter((a) => a.busy).length < room && (run.nextFriend -= real) < 0) {
+      run.nextFriend = 220;
+      const a = run.agents.find((b) => b.away && b.alpha < 0.02);
+      if (a) enter(a, mouse.x, mouse.y);
+    }
+    if ((run.nextCheck -= real) < 0 && idle.length) {
+      run.nextCheck = SWARM.checkEvery * (0.6 + random() * 0.8);
+      const near = run.page.filter((l) => {
+        if (!l.el.isConnected || l.fixed) return false;
+        const r = rectOf(l);
+        return r.width > 40 && r.width < 760 && r.height > 14 && r.height < 420 && r.top > 70 && r.bottom < innerHeight - 20 && hypot((r.left + r.right) / 2 - mouse.x, (r.top + r.bottom) / 2 - mouse.y) < 520;
+      });
+      const a = idle.find((b) => b.stun < 0.1);
+      if (near.length && a) { a.job = check(a, near[Math.floor(random() * near.length)]); a.busy = true; }
+    }
+  }
+  // Take one part of the finished page down and build it again. main.js asks for this when a tab or filter changes it.
+  function rebuild(parts) {
+    if (!run?.live || !mouse.active) return;
+    run.layers.forEach(show);
+    for (const a of run.agents) if (a.busy) { a.job.return(); letGo(a); }
+    run.layers = collect(parts);
+    run.count = 0;
+    run.speed = 2.8; // someone is waiting for it
+    run.layers.forEach(hide);
+  }
+  document.addEventListener("rebuild", (e) => rebuild(e.detail));
+  document.addEventListener("dblclick", (e) => {
+    const card = e.target.closest(".card, .hud article");
+    if (!card || !run?.live || e.target.closest("a, button, canvas")) return;
+    getSelection().removeAllRanges();
+    rebuild([card]);
+  });
 
   function stepTour(dt) {
     if ((run.wait -= dt) > 0) { run.pos = scrollY; return; }
@@ -668,13 +808,13 @@
     bar.classList.remove("scan");
   }
 
-  // Back to the flock, right away if there is more to build.
+  // Free for the next job.
   function letGo(a) {
     a.job = null;
     a.busy = false;
     a.shape = "arrow";
     a.x += a.ox; a.y += a.oy;
-    a.ox = a.oy = a.look = 0;
+    a.ox = a.oy = a.idle = 0;
   }
 
   function frame(now) {
@@ -695,18 +835,15 @@
       if (l.done) continue;
       const r = rectOf(l);
       if (r.bottom < -40 || !(r.width || r.height)) show(l);
-      else if (!l.el.closest(".dock")) run.top = min(run.top, r.top);
+      else if (!l.fixed) run.top = min(run.top, r.top);
     }
     if (run.tour && !run.intro) stepTour(run.dt);
     run.waves = run.waves.filter((w) => (w.t += real) < 450);
     for (const a of run.agents) {
-      if (!a.job && (a.look -= real) <= 0) { // free cursors look for work a few times a second
-        a.look = 150;
-        if ((a.job = nextJob(a))) a.busy = true;
-      }
-      if (!a.job) continue;
-      if (a.job.next().done) letGo(a);
+      if (a.job?.next().done) letGo(a);
     }
+    assign();
+    crew(real);
     physics(real);
     fit();
     run.fades = run.fades.filter((f) => (f.t += run.dt) < SWARM.dissolve);
@@ -717,11 +854,8 @@
     run.waves.forEach(paintWave);
     run.agents.forEach(paintCursor);
     run.agents.forEach(paintSays);
-    if (!run.live) {
-      ui(".n-layers").textContent = run.intro ? "Scanning page…" : `${run.count} / ${run.layers.length} layers`;
-      ui("progress").value = run.intro ? 0 : run.count / run.layers.length;
-    }
-    if (!run.intro && !run.live && run.count === run.layers.length && !run.agents.some((a) => a.busy)) finish();
+    updateBar(real);
+    if (!run.intro && !run.live && run.count === run.layers.length && !run.agents.some((a) => a.busy)) finish(true);
     raf = requestAnimationFrame(tick);
   }
   let raf = 0;
@@ -730,17 +864,22 @@
   }
 
   // Everything is built: drop the controls and, where there is a mouse, keep the cursors around it.
-  function finish() {
+  function finish(built) {
     if (!run || run.live) return;
     if (!mouse.active && !matchMedia("(any-hover: hover) and (any-pointer: fine)").matches) return stop(true);
+    const took = round((run.clock - SWARM.fadeOut - SWARM.gather) / 1000);
     setTour(false);
     if (run.intro) endIntro();
     reveal(run.layers);
     run.agents.forEach((a) => { if (a.busy) { a.job.return(); letGo(a); } });
     run.live = true;
     run.speed = 1;
-    bar.classList.add("out");
-    setTimeout(() => { if (run?.live) bar.remove(); }, 500);
+    run.page = run.layers; // what the friends may check
+    if (!built) return closeBar();
+    say(".n-layers", `Built by ${run.agents.length} cursors in ${took} s. Double-click a card to watch it again.`);
+    bar.classList.add("done");
+    ui(".again").hidden = false;
+    setTimeout(() => { if (run?.live) closeBar(); }, 9000);
   }
 
   function stop(soft) {
@@ -759,20 +898,21 @@
     cancelAnimationFrame(raf);
     const old = run, n = innerWidth < 700 ? SWARM.agentsSmall : SWARM.agents;
     old?.agents.forEach((a) => a.job?.return());
-    run = { layers: old?.layers || [], agents: [], count: 0, speed: 1, tour: null, wait: SWARM.tourDelay, v: 0, want: 0, top: 0, pos: scrollY, now: 0, clock: replay ? 0 : SWARM.fadeOut, real: 0, live: false, nextGuide: 2500, draw: [], fades: [], waves: [], calm: 1, scroll: scrollY, dt: 0, intro: true, ready: false, veil: 0, replay };
+    run = { layers: old?.layers || [], agents: [], count: 0, speed: 1, tour: null, wait: SWARM.tourDelay, v: 0, want: 0, top: 0, pos: scrollY, now: 0, clock: replay ? 0 : SWARM.fadeOut, real: 0, live: false, nextGuide: 2500, draw: [], fades: [], waves: [], page: [], faces: "", barWait: 0, nextFriend: 0, nextCheck: 1500, calm: 1, scroll: scrollY, dt: 0, intro: true, ready: false, veil: 0, replay };
     for (let i = 0; i < n; i++) {
       const side = i % 2 ? -0.05 : 1.05, across = random();
-      const from = old?.agents[i] || (i % 4 < 2 ? { x: innerWidth * side, y: innerHeight * across } : { x: innerWidth * across, y: innerHeight * side });
+      const seen = old?.agents[i], from = (seen && !seen.away && seen) || (i % 4 < 2 ? { x: innerWidth * side, y: innerHeight * across } : { x: innerWidth * across, y: innerHeight * side });
       run.agents.push({ ...temper(), x: from.x, y: from.y, rot: from.rot || 0, name: NAMES[i % NAMES.length], color: COLORS[i % COLORS.length], shape: "arrow", job: null, busy: false });
     }
-    ui(".n-agents").textContent = n;
     ui(".speed").textContent = "1×";
     veil.style.opacity = replay ? 0 : 1; // the first build starts already covered
     bar.classList.add("scan");
+    bar.classList.remove("done");
+    ui(".again").hidden = true;
     [canvas, bar, veil].forEach((e) => e.classList.remove("out"));
     document.body.append(veil, canvas, bar);
     document.documentElement.classList.remove("prebuild");
-    if (idle) { run.intro = false; run.live = run.ready = true; run.veil = 0; veil.remove(); bar.remove(); } else setTour(true);
+    if (idle) { run.intro = false; run.live = run.ready = true; run.veil = 0; run.page = collect(); run.agents.forEach((a) => Object.assign(a, { away: true, alpha: 0 })); veil.remove(); bar.remove(); } else setTour(true);
     showSwitch();
     run.last = performance.now();
     raf = requestAnimationFrame(tick);

@@ -5,12 +5,19 @@
 const CONTENT = {
 
   // ---------- HERO ----------
-  // "link" is the part of the page the row jumps to.
-  highlights: [
-    { link: "#work", title: "ARUS Racing", text: "Autonomous driving and control software for Formula Student Driverless." },
-    { link: "#projects", title: "Image Classifier", text: "10 fruit classes at 64x64 with a GhostNet under 10k parameters." },
-    { link: "#projects", title: "Drone Control", text: "Commands, telemetry and obstacle simulation over MAVLink." },
+  stats: [
+    { value: "3rd", label: "Year of BSc" },
+    { value: "~9.6k", label: "Model params" },
+    { value: "~80%", label: "Val. accuracy" },
   ],
+
+  // Numbered 01, 02, 03... automatically.
+  highlights: [
+    { tag: "Racing", title: "ARUS Racing", text: "Autonomous driving and control software for Formula Student Driverless." },
+    { tag: "Vision", title: "Image Classifier", text: "10 fruit classes at 64x64 with a GhostNet under 10k parameters." },
+    { tag: "Drones", title: "Drone Control", text: "Commands, telemetry and obstacle simulation over MAVLink." },
+  ],
+  heroTags: ["ROS2", "C++", "Python", "PyTorch", "ArduPilot", "Docker"],
 
   // ---------- ABOUT ----------
   education: [
@@ -38,7 +45,7 @@ const CONTENT = {
     {
       label: "Formula Student Driverless",
       date: "Feb – Sep 2026, Seville",
-      title: "ARUS Racing, software engineer",
+      title: "ARUS Racing — software engineer",
       scene: "track",
       text: "Autonomous driving and control software with ROS2 and C++, plus an automated simulation testing system and rosbag analysis tools.",
       metrics: [
@@ -50,7 +57,7 @@ const CONTENT = {
     },
   ],
 
-  // Tabs, in order.
+  // Tabs, numbered automatically.
   steps: [
     { title: "Scout", text: "Reads the brief, the codebase and the people. Writes down what done looks like before anything gets built." },
     { title: "Build", text: "Small, working slices. Every slice runs in a real browser before it counts." },

@@ -307,17 +307,17 @@
   }
 
   // Hero drone: a spring pulls it towards the mouse and, like a real quadcopter, it leans into its acceleration.
-  const flyer = document.querySelector(".flyer"), drone = flyer?.querySelector(".drone"), eye = flyer?.querySelector(".eye");
+  const flyer = document.querySelector(".portrait"), drone = flyer?.querySelector(".drone"), eye = flyer?.querySelector(".eye");
   const d = { x: 0, y: 0, vx: 0, vy: 0, lean: 0, mx: 0, my: 0 };
   addEventListener("pointermove", (e) => { d.mx = (e.clientX / innerWidth) * 2 - 1; d.my = (e.clientY / innerHeight) * 2 - 1; }, { passive: true });
   function hover(now, dt) {
     if (!drone || scrollY > innerHeight * 1.2) return;
-    const tx = d.mx * 34 + sin(now / 1900) * 7, ty = d.my * 16 + sin(now / 1300) * 7;
+    const tx = d.mx * 20 + sin(now / 1900) * 7, ty = d.my * 16 + sin(now / 1300) * 7;
     const ax = (tx - d.x) * 16 - d.vx * 5, ay = (ty - d.y) * 16 - d.vy * 5;
     d.vx += ax * dt; d.vy += ay * dt; d.x += d.vx * dt; d.y += d.vy * dt;
     d.lean = mix(d.lean, clamp(ax * .03 + d.vx * .05, -14, 14), 1 - exp(-dt * 8));
     drone.setAttribute("transform", `translate(${d.x.toFixed(2)} ${d.y.toFixed(2)}) rotate(${d.lean.toFixed(2)} 320 150)`);
-    eye?.setAttribute("transform", `translate(${(d.mx * 4).toFixed(2)} ${(d.my * 4).toFixed(2)})`);
+    eye?.setAttribute("transform", `translate(${(d.mx * 5).toFixed(2)} ${(d.my * 4).toFixed(2)})`);
   }
 
   let last = 0;

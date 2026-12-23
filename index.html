@@ -7,7 +7,7 @@
   <meta name="description" content="Software Engineering student working on robotics, autonomous systems, AI and cybersecurity.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Caveat:wght@600&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <!-- Keeps the page covered until swarm.js starts, so the finished page never flashes first -->
   <script>
@@ -33,78 +33,97 @@
   <main id="top">
     <!-- HERO: the swarm (swarm.js) draws every section as it scrolls into view -->
     <section class="hero" id="hero">
-      <h1 class="wordmark">
-        <svg viewBox="0 0 1000 224" role="img" aria-label="Bernardo">
-          <text x="-4" y="220" font-size="311" textLength="1006" lengthAdjust="spacingAndGlyphs">BERNARDO</text>
-        </svg>
-      </h1>
-
-      <!-- The drone leans and drifts towards the mouse (scenes.js). To use a photo, put an <img> here instead of the <svg> -->
-      <div class="flyer">
-        <svg viewBox="0 0 640 300" role="img" aria-label="Illustration of a quadcopter drone in flight">
-          <defs>
-            <linearGradient id="shell" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".55" stop-color="#e9e4e4"/><stop offset="1" stop-color="#9d9596"/></linearGradient>
-            <linearGradient id="arm" x2="0" y2="1"><stop stop-color="#f4f0f0"/><stop offset="1" stop-color="#8d8586"/></linearGradient>
-            <radialGradient id="lens" cx=".4" cy=".35"><stop stop-color="#ff8a80"/><stop offset=".35" stop-color="#ef4444"/><stop offset="1" stop-color="#3a0808"/></radialGradient>
-            <radialGradient id="shade"><stop stop-opacity=".6"/><stop offset=".55" stop-opacity=".35"/><stop offset="1" stop-opacity="0"/></radialGradient>
-          </defs>
-          <g class="drone">
-            <ellipse cx="320" cy="176" rx="330" ry="92" fill="url(#shade)"/>
-            <g fill="none" stroke="#a59d9e" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M268 188 246 246M372 188 394 246M218 248H276M364 248H422"/>
-            </g>
-            <path d="M276 118 176 82 180 70 292 100ZM364 118 464 82 460 70 348 100Z" fill="#aaa2a3"/>
-            <g fill="#4a4445"><rect x="166" y="54" width="20" height="30" rx="5"/><rect x="454" y="54" width="20" height="30" rx="5"/></g>
-            <path d="M262 142 102 150Q92 162 102 172L268 176ZM378 142 538 150Q548 162 538 172L372 176Z" fill="url(#arm)"/>
-            <g fill="#2b2627"><rect x="84" y="128" width="30" height="50" rx="8"/><rect x="526" y="128" width="30" height="50" rx="8"/></g>
-            <g fill="#ef4444"><rect x="84" y="164" width="30" height="5"/><rect x="526" y="164" width="30" height="5"/></g>
-            <path d="M250 150Q254 92 320 88T390 150Q392 196 320 204T250 150Z" fill="url(#shell)"/>
-            <path d="M270 126Q282 102 320 100T370 126Q346 116 320 116T270 126Z" fill="#2b2627"/>
-            <path d="M256 160Q286 176 320 176T384 160" fill="none" stroke="#8d8586" stroke-width="2"/>
-            <rect x="292" y="180" width="56" height="44" rx="14" fill="#2b2627"/>
-            <circle cx="320" cy="202" r="16" fill="#0c0a0a" stroke="#d9d3d3" stroke-width="2.5"/>
-            <circle class="eye" cx="320" cy="202" r="8.5" fill="url(#lens)"/>
-            <g class="rotors">
-              <g transform="translate(176 52)"><ellipse rx="74" ry="9"/><rect x="-72" y="-2" width="144" height="4" rx="2"/></g>
-              <g transform="translate(464 52)"><ellipse rx="74" ry="9"/><rect x="-72" y="-2" width="144" height="4" rx="2"/></g>
-              <g transform="translate(99 125)"><ellipse rx="96" ry="13"/><rect x="-94" y="-2.5" width="188" height="5" rx="2.5"/></g>
-              <g transform="translate(541 125)"><ellipse rx="96" ry="13"/><rect x="-94" y="-2.5" width="188" height="5" rx="2.5"/></g>
-            </g>
-          </g>
-        </svg>
-      </div>
+      <div class="rings" aria-hidden="true"><i></i><i></i><i></i></div>
+      <svg class="wordmark" viewBox="0 0 1000 215" aria-hidden="true">
+        <text x="2" y="205" font-size="270" textLength="996" lengthAdjust="spacingAndGlyphs">PORTFOLIO</text>
+      </svg>
 
       <div class="stage">
         <div class="intro">
-          <p class="claim">I build software for machines that move</p>
-          <p class="hero-sub">Software engineering student working on robotics, autonomous systems, AI and cybersecurity. From Seville, on Erasmus in Mannheim.</p>
+          <p class="script">Hello, I'm</p>
+          <h1 class="hero-title">Bernardo.</h1>
+          <p class="role"><span class="dot"></span>Software engineering student</p>
+          <p class="hero-sub">I build software for machines that move: robotics, autonomous systems, AI and cybersecurity. From Seville, on Erasmus in Mannheim.</p>
           <div class="hero-cta">
-            <a class="btn btn-solid" href="#contact">Get in touch</a>
+            <a class="btn btn-solid" href="#contact">Get in touch <span aria-hidden="true">→</span></a>
             <a class="btn" href="#work">See the work</a>
           </div>
+          <dl class="stats" data-fill="stats"></dl>
         </div>
+
+        <!-- The drone leans and drifts towards the mouse (scenes.js). To use a photo, replace the <svg> with <img src="photo.png" alt="Bernardo"> (a cut-out PNG works best) -->
+        <div class="portrait">
+          <svg viewBox="0 0 380 475" role="img" aria-label="Illustration of a quadcopter drone in flight">
+            <g fill="none" stroke="#0a0a0a" stroke-opacity=".35">
+              <path d="M190 330 30 475M190 330 110 475M190 330V475M190 330 270 475M190 330 350 475M40 455H340M75 420H305M108 388H272M136 362H244"/>
+              <path d="M190 268V352" stroke-dasharray="3 6" stroke-opacity=".9"/>
+              <ellipse cx="190" cy="372" rx="58" ry="13" fill="#0a0a0a" fill-opacity=".3" stroke="none"/>
+            </g>
+            <defs>
+              <linearGradient id="shell" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".55" stop-color="#e9e4e4"/><stop offset="1" stop-color="#9d9596"/></linearGradient>
+              <linearGradient id="arm" x2="0" y2="1"><stop stop-color="#f4f0f0"/><stop offset="1" stop-color="#8d8586"/></linearGradient>
+              <radialGradient id="lens" cx=".4" cy=".35"><stop stop-color="#ff8a80"/><stop offset=".35" stop-color="#ef4444"/><stop offset="1" stop-color="#3a0808"/></radialGradient>
+              <radialGradient id="shade"><stop stop-opacity=".6"/><stop offset=".55" stop-opacity=".35"/><stop offset="1" stop-opacity="0"/></radialGradient>
+            </defs>
+            <g transform="translate(-37 78) scale(.71)">
+              <g class="drone">
+                <g fill="none" stroke="#a59d9e" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M268 188 246 246M372 188 394 246M218 248H276M364 248H422"/>
+                </g>
+                <path d="M276 118 176 82 180 70 292 100ZM364 118 464 82 460 70 348 100Z" fill="#aaa2a3"/>
+                <g fill="#4a4445"><rect x="166" y="54" width="20" height="30" rx="5"/><rect x="454" y="54" width="20" height="30" rx="5"/></g>
+                <path d="M262 142 102 150Q92 162 102 172L268 176ZM378 142 538 150Q548 162 538 172L372 176Z" fill="url(#arm)"/>
+                <g fill="#2b2627"><rect x="84" y="128" width="30" height="50" rx="8"/><rect x="526" y="128" width="30" height="50" rx="8"/></g>
+                <g fill="#ef4444"><rect x="84" y="164" width="30" height="5"/><rect x="526" y="164" width="30" height="5"/></g>
+                <path d="M250 150Q254 92 320 88T390 150Q392 196 320 204T250 150Z" fill="url(#shell)"/>
+                <path d="M270 126Q282 102 320 100T370 126Q346 116 320 116T270 126Z" fill="#2b2627"/>
+                <path d="M256 160Q286 176 320 176T384 160" fill="none" stroke="#8d8586" stroke-width="2"/>
+                <rect x="292" y="180" width="56" height="44" rx="14" fill="#2b2627"/>
+                <circle cx="320" cy="202" r="16" fill="#0c0a0a" stroke="#d9d3d3" stroke-width="2.5"/>
+                <circle class="eye" cx="320" cy="202" r="8.5" fill="url(#lens)"/>
+                <g class="rotors">
+                  <g transform="translate(176 52)"><ellipse rx="74" ry="9"/><rect x="-72" y="-2" width="144" height="4" rx="2"/></g>
+                  <g transform="translate(464 52)"><ellipse rx="74" ry="9"/><rect x="-72" y="-2" width="144" height="4" rx="2"/></g>
+                  <g transform="translate(99 125)"><ellipse rx="96" ry="13"/><rect x="-94" y="-2.5" width="188" height="5" rx="2.5"/></g>
+                  <g transform="translate(541 125)"><ellipse rx="96" ry="13"/><rect x="-94" y="-2.5" width="188" height="5" rx="2.5"/></g>
+                </g>
+              </g>
+            </g>
+          </svg>
+          <p class="badge"><span class="dot"></span>Seville → Mannheim</p>
+        </div>
+
         <div class="hud" data-fill="highlights"></div>
       </div>
     </section>
 
     <!-- ABOUT: education and what's next -->
     <section id="about">
-      <header class="head"><h2>Education &amp; direction</h2></header>
-      <div class="studies" data-fill="education"></div>
-      <ul class="points" data-fill="points"></ul>
+      <p class="divider" aria-hidden="true"><span>// 01 About</span><i></i><span>[01 / 04]</span></p>
+      <header class="head">
+        <p class="kicker">Background</p>
+        <h2>Education &amp; direction</h2>
+      </header>
+      <div class="card about-card">
+        <div class="about-text" data-fill="education"></div>
+        <ol class="points" data-fill="points"></ol>
+      </div>
     </section>
 
     <!-- WORK: flagship card, then the process explorer -->
     <section id="work">
+      <p class="divider" aria-hidden="true"><span>// 02 Work</span><i></i><span>[02 / 04]</span></p>
       <header class="head">
+        <p class="kicker">Experience</p>
         <h2>Flagship work</h2>
         <p>Software for a race car that drives itself, and how I go about building things.</p>
       </header>
 
       <div data-fill="jobs"></div>
 
-      <div class="process" id="process">
+      <div class="card process" id="process">
         <h3>How a build runs</h3>
+        <p class="meta">Pick a step to see who does what</p>
         <div class="tabs" role="tablist" aria-label="Build steps" data-fill="tabs"></div>
         <div data-fill="panels"></div>
       </div>
@@ -112,7 +131,9 @@
 
     <!-- PROJECTS -->
     <section id="projects">
+      <p class="divider" aria-hidden="true"><span>// 03 Projects</span><i></i><span>[03 / 04]</span></p>
       <header class="head">
+        <p class="kicker">Index</p>
         <h2>Projects</h2>
         <p>Computer vision, drones and security, from simulation to hardware. The pictures are small live sketches: point at them, or tap.</p>
         <div class="filters" role="group" aria-label="Filter projects" data-fill="filters"></div>
@@ -122,7 +143,9 @@
 
     <!-- STACK -->
     <section id="stack">
+      <p class="divider" aria-hidden="true"><span>// 04 Stack</span><i></i><span>[04 / 04]</span></p>
       <header class="head">
+        <p class="kicker">Toolbox</p>
         <h2>Tools I reach for</h2>
         <p>Pick an underlined tool to see the projects that use it.</p>
       </header>
@@ -131,13 +154,14 @@
 
     <!-- CONTACT -->
     <section id="contact">
-      <h2>Got something to build?</h2>
-      <p class="lead">Robotics, autonomous systems, AI or security. Send me a message.</p>
-      <div class="email" data-fill="email"></div>
-      <div class="foot">
+      <div class="card contact-card">
+        <p class="kicker">Contact</p>
+        <h2>Got something to build?</h2>
+        <p>Robotics, autonomous systems, AI or security. Send me a message.</p>
+        <div class="email" data-fill="email"></div>
         <p class="socials" data-fill="links"></p>
-        <p class="clock" data-fill="clock"></p>
-        <p>© 2026 Bernardo Carro Roldán</p>
+        <p class="meta clock" data-fill="clock"></p>
+        <p class="foot">© 2026 Bernardo Carro Roldán</p>
       </div>
     </section>
   </main>
