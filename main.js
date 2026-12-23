@@ -1,4 +1,4 @@
-// Page behaviour: nav highlight, tabs, project filter, copy email. The build animation is in swarm.js.
+// Page behaviour: nav highlight, tabs, project filter, clock, copy email. The build animation is in swarm.js.
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 
@@ -39,15 +39,42 @@ tabs.forEach((tab, i) => {
 
 // ---------- project filter ----------
 const cards = $$(".bento .project");
-let filtering;
 const filters = $$(".filters button");
-filters.forEach((btn) => btn.addEventListener("click", () => {
-  filters.forEach((b) => b.setAttribute("aria-pressed", b === btn));
+const byTool = $(".by-tool");
+let filtering;
+function filterCards(btn, keep) {
   // Named cards glide to their new places instead of jumping.
   cards.forEach((p, i) => (p.style.viewTransitionName = `card-${i}`));
-  const t = filtering = crossfade(() => cards.forEach((p) => (p.hidden = btn.dataset.filter !== "all" && p.dataset.cat !== btn.dataset.filter)));
+  const t = filtering = crossfade(() => {
+    byTool.hidden = btn !== byTool;
+    filters.forEach((b) => b.setAttribute("aria-pressed", b === btn));
+    cards.forEach((p) => (p.hidden = !keep(p)));
+    $(".bento").toggleAttribute("data-one", cards.filter((p) => !p.hidden).length === 1);
+  });
   Promise.resolve(t?.finished).finally(() => { if (t === filtering) cards.forEach((p) => (p.style.viewTransitionName = "")); });
+}
+const showAll = () => filterCards(filters[0], () => true);
+filters.forEach((btn) => btn.addEventListener("click", () => {
+  const f = btn.dataset.filter;
+  if (btn === byTool) { showAll(); filters[0].focus({ preventScroll: true }); }
+  else filterCards(btn, (p) => f === "all" || p.dataset.cat === f);
 }));
+// Tools in the stack show the projects that use them.
+$$("[data-tool]").forEach((b) => b.addEventListener("click", () => {
+  byTool.textContent = `Uses ${b.dataset.tool} ✕`;
+  byTool.setAttribute("aria-label", `Showing projects that use ${b.dataset.tool}. Show all`);
+  filterCards(byTool, (p) => p.dataset.tags.split("|").includes(b.dataset.tool));
+  byTool.focus({ preventScroll: true });
+  $("#projects").scrollIntoView();
+}));
+$$('.hud a[href="#projects"]').forEach((a) => a.addEventListener("click", showAll));
+
+// ---------- my local time ----------
+function tellTime() {
+  $(".clock time").textContent = new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: CONTENT.timeZone });
+}
+tellTime();
+setInterval(tellTime, 10000);
 
 // ---------- copy email ----------
 const toast = $(".toast");

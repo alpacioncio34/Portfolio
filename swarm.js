@@ -8,17 +8,25 @@
     travel: 1500,     // cursor speed between jobs, px/s
     msPerChar: 20,    // typing speed
     fadeOut: 700,     // ms for the live page to fade away on replay
-    gather: 1300,     // ms the cursors then circle the logo before they start
+    gather: 1500,     // ms the cursors then swarm round the logo before they start
     dissolve: 450,    // ms for a placeholder to melt into the real thing
     tourSpeed: 230,   // auto-scroll past finished parts, px/s
     tourCrawl: 80,    // auto-scroll while something on screen is being built, px/s
     tourDelay: 1500,  // ms before auto-scroll starts
     guideEvery: 5000, // ms between ruler guides
-    orbitRadius: 110, // idle cursors circle the mouse at this distance, px
-    orbitTurn: 7000,  // ms per lap
-    orbitLag: 160,    // how loosely they follow, ms
+    // Free cursors are a flock with real momentum. Distances in px, speeds in px/s.
+    roam: [58, 155],  // nearest and farthest distance they like to keep from the mouse
+    cruise: [130, 290], // slowest and fastest circling speed
+    topSpeed: 1500,   // how fast they chase
+    personal: 44,     // they steer apart when closer than this
+    mouseSize: 30,    // the mouse hits like a ball of this radius
+    bounce: 0.75,     // 0 = hits are dead, 1 = perfectly springy
+    knock: 380,       // hits faster than this send a cursor tumbling
+    recover: 1000,    // ms until a tumbling cursor is back in control
+    blast: 340,       // radius of the shockwave when you click
   };
   const NAMES = ["Lola", "Kai", "Noor", "Jonas", "Vera", "Iker", "Mina", "Otto", "Sol"];
+  const OUCH = ["Hey!", "Oof", "Careful!", "Rude.", "Again?", "Working here!", "Wheee"];
   const COLORS = ["#ff5a36", "#a66bff", "#25b8ff", "#17c98a", "#ff7d95", "#ffc81a", "#ec4d8b", "#ff9422", "#12bfd0"];
   const BLUE = "#1c96ff", ORANGE = "#ff4d2e";
   const { max, min, random, hypot, round, PI } = Math;
@@ -44,13 +52,13 @@
   function collect() {
     const layers = [];
     const walk = (el, dep, inText) => {
-      if (el.matches(".rings, [hidden]") || !el.getClientRects().length) return;
+      if (el.matches("[hidden]") || !el.getClientRects().length) return;
       const add = (kind, d) => {
         const l = { kind, el, dep: d, done: false, taken: false };
         layers.push(l);
         return l;
       };
-      if (el.matches("svg, img")) return void (add("media", dep).solid = true);
+      if (el.matches("svg, img, canvas")) return void (add("media", dep).solid = true);
       let box = dep;
       if (!el.matches("section, main") && hasBox(el)) {
         box = add("box", dep);
@@ -59,7 +67,7 @@
         if (twin && twin !== el && el.offsetWidth > 20) box.twin = twin;
         // Boxes that are only an outline get no grey placeholder.
         const s = getComputedStyle(el);
-        box.solid = visible(s.backgroundColor) || s.backgroundImage !== "none" || el.matches(".portrait");
+        box.solid = visible(s.backgroundColor) || s.backgroundImage !== "none";
         box.radius = parseFloat(s.borderTopLeftRadius) || 0;
       }
       if (!inText && ownText(el)) {
@@ -141,10 +149,13 @@
     const x = a.x, y = a.y, p = target();
     const d = hypot(p.x - x, p.y - y), time = clamp((d / SWARM.travel) * 1000, 160, 650);
     const bend = (random() - 0.5) * min(d * 0.35, 120);
+    const { vx, vy } = a; // leave with the speed it already had, so nothing jerks
+    a.vx = a.vy = 0;
     for (let t = 0; t < time; t += run.dt) {
       const k = ease(t / time), q = target(), b = Math.sin(k * PI) * bend;
-      a.x = mix(x, q.x, k) - (b * (q.y - y)) / (d || 1);
-      a.y = mix(y, q.y, k) + (b * (q.x - x)) / (d || 1);
+      const u = t / time, carry = (time / 1000) * u * (1 - u) ** 2;
+      a.x = mix(x, q.x, k) - (b * (q.y - y)) / (d || 1) + vx * carry;
+      a.y = mix(y, q.y, k) + (b * (q.x - x)) / (d || 1) + vy * carry;
       yield;
     }
     Object.assign(a, target());
@@ -184,7 +195,7 @@
       const n = Math.floor((l.length * t) / time);
       if (n !== shown) { typeTo(l, n); shown = n; blip(1500, 0.012, 0.03); }
       const r = rectOf(l), c = caretRect(l, n), x = n ? c.right : r.left;
-      k = 1 - Math.exp(-run.dt / 60);
+      const k = 1 - Math.exp(-run.dt / 60);
       a.x = mix(a.x, x + 6, k); a.y = mix(a.y, c.top + c.height * 0.75, k);
       run.draw.push(() => {
         frameRect(r.left - 2, r.top - 1, r.width + 4, r.height + 2, BLUE, 1);
@@ -250,42 +261,161 @@
     }
   }
 
-  function* wander(a) {
-    const tx = clamp(a.x + (random() - 0.5) * 420, 40, innerWidth - 60);
-    const ty = clamp(a.y + (random() - 0.5) * 320, 60, innerHeight - 90);
-    yield* travel(a, () => ({ x: tx, y: ty }));
-    yield* hold(200 + random() * 700);
-  }
-
-  // Nothing left to build on screen: join the ring around the visitor's mouse.
-  function* orbit(a) {
-    a.orbiting = true;
-    for (let t = 0; t < 150 && mouse.active; t += run.real) { // short turns, so new work is picked up quickly
-      const ring = run.agents.filter((b) => b.orbiting);
-      const angle = (ring.indexOf(a) / ring.length + run.clock / SWARM.orbitTurn) * 2 * PI;
-      const k = 1 - Math.exp(-run.real / SWARM.orbitLag);
-      a.x = mix(a.x, mouse.x + Math.cos(angle) * SWARM.orbitRadius, k);
-      a.y = mix(a.y, mouse.y + Math.sin(angle) * SWARM.orbitRadius, k);
-      yield;
-    }
-  }
-  // Opening: fly in from the edges and circle the logo while the page fades away.
-  function* gather(a) {
-    a.orbiting = true;
-    const i = run.agents.indexOf(a), radius = SWARM.orbitRadius * (0.8 + random() * 0.6);
-    for (let t = 0; ; t += run.real) {
-      const angle = (i / run.agents.length + t / 2600) * 2 * PI;
-      const k = 1 - Math.exp(-run.real / mix(1100, 200, ease(min(t / 900, 1)))); // slow to leave, then keen
-      a.x = mix(a.x, innerWidth / 2 + Math.cos(angle) * radius, k);
-      a.y = mix(a.y, innerHeight / 2 + Math.sin(angle) * radius, k);
-      yield;
-    }
-  }
-  const mouse = { x: 0, y: 0, active: false };
+  // ---------- physics ----------
+  // Cursors with nothing to build fly free: each steers towards its own loose, changing path round the
+  // mouse, keeps clear of the others, and has momentum. Cursors at work are knocked off their spot and spring back.
+  const mouse = { x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0, still: 0, room: 0, active: false };
   addEventListener("pointermove", (e) => {
-    if (e.pointerType === "mouse") Object.assign(mouse, { x: e.clientX, y: e.clientY, active: true });
+    if (e.pointerType !== "mouse") return;
+    if (!mouse.active) Object.assign(mouse, { px: e.clientX, py: e.clientY, vx: 0, vy: 0 }); // it came from outside: no hit
+    Object.assign(mouse, { x: e.clientX, y: e.clientY, active: true });
+    // Give links and buttons under the mouse some air, so they stay readable.
+    const hot = e.target.closest?.("a, button")?.getBoundingClientRect();
+    mouse.room = hot ? min(hot.width / 2, 90) : 0;
   }, { passive: true });
   document.documentElement.addEventListener("pointerleave", () => { mouse.active = false; });
+  addEventListener("pointerdown", (e) => {
+    if (e.pointerType !== "mouse" || !run || run.intro) return;
+    mouse.still = 0;
+    run.waves.push({ x: e.clientX, y: e.clientY, t: 0, size: SWARM.blast * 0.6, color: "#fff" });
+    for (const a of run.agents) {
+      const dx = a.x + a.ox - e.clientX, dy = a.y + a.oy - e.clientY, d = hypot(dx, dy) || 1;
+      if (d < SWARM.blast) push(a, dx / d, dy / d, 1500 * (1 - d / SWARM.blast) + 150);
+    }
+    blip(180, 0.08, 0.2);
+  }, { passive: true });
+
+  const between = ([a, b]) => mix(a, b, random());
+  const temper = () => ({ // what makes each cursor fly its own way
+    vx: 0, vy: 0, ox: 0, oy: 0, spin: 0, stun: 0, trail: [], says: null, look: random() * 150,
+    roam: between(SWARM.roam), cruise: between(SWARM.cruise), agile: between([3.5, 7]), pull: between([2, 3.6]),
+    side: random() < 0.7 ? 0.75 : -0.75, seed: random() * 100, pace: between([0.5, 1.1]),
+  });
+
+  // Hit cursor a in direction n. Hard hits make it tumble and complain.
+  function push(a, nx, ny, speed) {
+    a.vx += nx * speed;
+    a.vy += ny * speed;
+    if (speed < SWARM.knock) return;
+    if (a.stun < 0.4) {
+      a.spin = (random() < 0.5 ? -1 : 1) * min(speed / 70, 22);
+      if (!run.agents.some((b) => b.says) && random() < 0.6) a.says = { text: `${a.name}: ${OUCH[Math.floor(random() * OUCH.length)]}`, t: 0 };
+      run.waves.push({ x: a.x + a.ox, y: a.y + a.oy, t: 0, size: 26, color: a.color });
+      blip(260 + random() * 240, 0.06, 0.12);
+    }
+    a.stun = 1;
+  }
+
+  // The mouse as a solid ball. Its whole path since the last frame counts, so fast swipes don't pass through.
+  function mouseHits() {
+    if (!mouse.active || run.intro) return;
+    const sx = mouse.x - mouse.px, sy = mouse.y - mouse.py, len2 = sx * sx + sy * sy;
+    for (const a of run.agents) {
+      const ax = a.x + a.ox, ay = a.y + a.oy;
+      const u = len2 ? clamp(((ax - mouse.px) * sx + (ay - mouse.py) * sy) / len2, 0, 1) : 1;
+      let nx = ax - mouse.px - sx * u, ny = ay - mouse.py - sy * u;
+      const d = hypot(nx, ny);
+      if (d > SWARM.mouseSize) continue;
+      if (d < 0.5) { nx = -sy || 1; ny = sx; } // dead centre: slip off to one side
+      const n = hypot(nx, ny);
+      nx /= n; ny /= n;
+      const closing = (mouse.vx - a.vx) * nx + (mouse.vy - a.vy) * ny;
+      if (closing > 0) push(a, nx, ny, min(closing * (1 + SWARM.bounce), 2200));
+      if (a.busy) continue;
+      a.x += nx * (SWARM.mouseSize - d);
+      a.y += ny * (SWARM.mouseSize - d);
+    }
+  }
+
+  function fly(a, h) {
+    const T = run.intro ? { x: innerWidth / 2, y: innerHeight / 2, vx: 0, vy: 0 } : mouse.active ? mouse : null;
+    const t = (run.clock / 1000) * a.pace + a.seed, wave = Math.sin(t * 1.3) * 0.6 + Math.sin(t * 2.9 + a.seed) * 0.4;
+    let wx, wy; // the velocity it would like to have
+    if (T) {
+      const dx = T.x - a.x, dy = T.y - a.y, d = hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
+      const rush = clamp(hypot(T.vx, T.vy) / 900, 0, 1);
+      const want = (a.roam + mouse.room) * (1 + 0.38 * wave);
+      const near = Math.exp(-(((d - want) / (want + 60)) ** 2));
+      // Which way round it goes drifts too: mostly one way, now and then it turns back.
+      const side = Math.tanh(3 * (a.side + Math.sin(t * 0.37)));
+      const inOut = clamp((d - want) * a.pull, -320, SWARM.topSpeed), round = side * a.cruise * near * (1 - 0.7 * rush) * run.calm;
+      wx = ux * inOut - uy * round + T.vx * 0.45 * near;
+      wy = uy * inOut + ux * round + T.vy * 0.45 * near;
+      // Bow wave: a fast mouse shoves aside whatever is right in front of it.
+      const ahead = -(T.vx * ux + T.vy * uy), reach = 1 - d / 120;
+      if (reach > 0 && ahead > 0) { a.vx -= ux * ahead * reach * 7 * h; a.vy -= uy * ahead * reach * 7 * h; }
+    } else {
+      const angle = a.seed + Math.sin(t * 0.4) * 2.4 + t * 0.15;
+      wx = Math.cos(angle) * a.cruise * 0.6;
+      wy = Math.sin(angle) * a.cruise * 0.6;
+    }
+    const grip = (1 - a.stun) ** 2 * a.agile;
+    a.vx += (wx - a.vx) * min(grip * h, 1);
+    a.vy += (wy - a.vy) * min(grip * h, 1);
+    const drag = Math.exp(-1.6 * a.stun * h);
+    a.vx *= drag; a.vy *= drag;
+    a.x += a.vx * h;
+    a.y += a.vy * h;
+    if (run.intro) return; // they fly in from outside
+    const R = innerWidth - 14, B = innerHeight - 14;
+    if (a.x < 6 || a.x > R) { a.vx = Math.abs(a.vx) * (a.x < 6 ? 0.7 : -0.7); a.x = clamp(a.x, 6, R); }
+    if (a.y < 6 || a.y > B) { a.vy = Math.abs(a.vy) * (a.y < 6 ? 0.7 : -0.7); a.y = clamp(a.y, 6, B); }
+  }
+
+  // Free cursors keep their distance, and when they do collide they trade speed like billiard balls.
+  function mingle(free, h) {
+    for (let i = 0; i < free.length; i++) for (let j = i + 1; j < free.length; j++) {
+      const a = free[i], b = free[j], dx = b.x - a.x, dy = b.y - a.y, d = hypot(dx, dy) || 1;
+      if (d > SWARM.personal) continue;
+      const nx = dx / d, ny = dy / d, shy = 1300 * (1 - d / SWARM.personal) * h;
+      a.vx -= nx * shy; a.vy -= ny * shy;
+      b.vx += nx * shy; b.vy += ny * shy;
+      const closing = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
+      if (d > 18 || closing <= 0) continue;
+      const swap = (closing * (1 + SWARM.bounce)) / 2;
+      push(b, nx, ny, swap);
+      push(a, -nx, -ny, swap);
+    }
+  }
+
+  function physics(real) {
+    if (!real) return;
+    // Mouse speed, smoothed because pointer events don't line up with frames.
+    const k = 1 - Math.exp(-real / 28), moved = mouse.x !== mouse.px || mouse.y !== mouse.py;
+    mouse.vx = mix(mouse.vx, ((mouse.x - mouse.px) / real) * 1000, k);
+    mouse.vy = mix(mouse.vy, ((mouse.y - mouse.py) / real) * 1000, k);
+    mouse.still = moved || !mouse.active ? 0 : mouse.still + real;
+    // Left alone, the flock slows down and fades back so the page can be read.
+    const rest = run.live ? ease(clamp((mouse.still - 2500) / 2500, 0, 1)) : 0;
+    run.calm = mix(run.calm, 1 - 0.6 * rest, 1 - Math.exp(-real / 200));
+    mouseHits();
+    mouse.px = mouse.x; mouse.py = mouse.y;
+
+    const free = run.agents.filter((a) => !a.busy), steps = Math.ceil(real / 9), h = real / 1000 / steps;
+    const scrolled = scrollY - run.scroll; // scrolling drags the flock along a little
+    run.scroll = scrollY;
+    if (Math.abs(scrolled) < 300) free.forEach((a) => { a.vy -= scrolled * 2.2; });
+    for (let s = 0; s < steps; s++) {
+      free.forEach((a) => fly(a, h));
+      mingle(free, h);
+      for (const a of run.agents) if (a.busy) { // damped spring back to its work
+        a.vx += (-150 * a.ox - 13 * a.vx) * h; a.vy += (-150 * a.oy - 13 * a.vy) * h;
+        a.ox += a.vx * h; a.oy += a.vy * h;
+      }
+    }
+    for (const a of run.agents) {
+      a.stun = max(0, a.stun - real / SWARM.recover);
+      if (a.says && (a.says.t += real) > 1500) a.says = null;
+      const p = [a.x + a.ox, a.y + a.oy], v = hypot(a.vx, a.vy);
+      a.trail.push(p);
+      while (a.trail.length > (v > 160 && !a.busy ? 12 : 1)) a.trail.splice(0, a.trail.length > 13 ? 1 : 2);
+      // Face the way it flies; tumble when hit; stand upright to work.
+      if (a.stun > 0.25) { a.rot += a.spin * (real / 1000); a.spin *= Math.exp(-real / 600); continue; }
+      if (!a.busy && v < 25) continue;
+      const turn = (a.busy ? 0 : Math.atan2(a.vy, a.vx) + PI * 0.75) - a.rot;
+      a.rot += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-real / 90));
+    }
+  }
 
   // ---------- drawing ----------
   const canvas = document.createElement("canvas");
@@ -391,8 +521,20 @@
     ew: new Path2D("M-9 0H9M-5-4-9 0-5 4M5-4 9 0 5 4"),
   };
   function paintCursor(a) {
+    const x = a.x + a.ox, y = a.y + a.oy, v = a.busy ? 0 : hypot(a.vx, a.vy);
     ctx.save();
-    ctx.translate(a.x, a.y);
+    ctx.globalAlpha = a.busy ? 1 : mix(0.35, 1, (run.calm - 0.4) / 0.6);
+    for (let i = 1; i < a.trail.length; i++) { // tapering wake
+      const [p, q] = [a.trail[i - 1], a.trail[i]], f = i / a.trail.length;
+      ctx.strokeStyle = a.color; ctx.lineCap = "round"; ctx.lineWidth = 5 * f;
+      ctx.save(); ctx.globalAlpha *= 0.3 * f * clamp((v - 160) / 400, 0, 1);
+      ctx.beginPath(); ctx.moveTo(...p); ctx.lineTo(...q); ctx.stroke(); ctx.restore();
+    }
+    ctx.translate(x, y);
+    if (v > 300 && a.stun < 0.25) { // stretch along the flight path
+      const dir = Math.atan2(a.vy, a.vx), s = min((v - 300) / 5000, 0.2);
+      ctx.rotate(dir); ctx.scale(1 + s, 1 - s); ctx.rotate(-dir);
+    }
     ctx.rotate(a.rot);
     ctx.lineJoin = ctx.lineCap = "round";
     ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1;
@@ -408,12 +550,26 @@
     ctx.restore();
   }
 
-  // Turn to face the way it flies while circling; settle upright to work.
-  function steer(a, dx, dy) {
-    const flying = a.orbiting && hypot(dx, dy) > 0.4;
-    if (a.orbiting && !flying) return;
-    const turn = (flying ? Math.atan2(dy, dx) + PI * 0.75 : 0) - a.rot;
-    a.rot += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-run.real / 110));
+  function paintSays(a) {
+    if (!a.says) return;
+    ctx.save();
+    ctx.globalAlpha = min(1, a.says.t / 90, (1500 - a.says.t) / 300);
+    ctx.font = "700 12px system-ui, sans-serif";
+    const w = ctx.measureText(a.says.text).width + 16;
+    const x = clamp(a.x + a.ox + 16, 8, innerWidth - w - 8), y = clamp(a.y + a.oy + 18, 8, innerHeight - 32);
+    ctx.fillStyle = a.color;
+    ctx.beginPath(); ctx.roundRect(x, y, w, 24, [3, 12, 12, 12]); ctx.fill();
+    ctx.fillStyle = "#000"; ctx.textBaseline = "middle";
+    ctx.fillText(a.says.text, x + 8, y + 12.5);
+    ctx.restore();
+  }
+  function paintWave(w) {
+    const k = w.t / 450;
+    ctx.save();
+    ctx.globalAlpha = (1 - k) * 0.7;
+    ctx.strokeStyle = w.color; ctx.lineWidth = 2.5 * (1 - k) + 0.5;
+    ctx.beginPath(); ctx.arc(w.x, w.y, w.size * (1 - (1 - k) ** 3), 0, 2 * PI); ctx.stroke();
+    ctx.restore();
   }
 
   // Black cover used for the opening fade, with the site's mark in the middle.
@@ -464,10 +620,7 @@
   // ---------- main loop ----------
   function nextJob(a) {
     const H = innerHeight;
-    a.busy = true;
-    a.orbiting = false;
-    if (run.intro) return gather(a);
-    if (!run.live) for (const l of run.layers) {
+    if (!run.intro && !run.live) for (const l of run.layers) {
       if (l.done || l.taken || (l.dep && !l.dep.done)) continue;
       const r = rectOf(l);
       if (r.top > H) continue;
@@ -479,9 +632,7 @@
       l.taken = true;
       return l.kind === "text" ? typeText(a, l) : l.twin ? duplicate(a, l) : drawBox(a, l);
     }
-    a.busy = false;
-    a.shape = "arrow";
-    return mouse.active ? orbit(a) : wander(a);
+    return null;
   }
 
   function stepTour(dt) {
@@ -515,7 +666,15 @@
   function endIntro() {
     run.intro = false;
     bar.classList.remove("scan");
-    run.agents.forEach((a) => { a.job = null; a.orbiting = false; });
+  }
+
+  // Back to the flock, right away if there is more to build.
+  function letGo(a) {
+    a.job = null;
+    a.busy = false;
+    a.shape = "arrow";
+    a.x += a.ox; a.y += a.oy;
+    a.ox = a.oy = a.look = 0;
   }
 
   function frame(now) {
@@ -539,21 +698,29 @@
       else if (!l.el.closest(".dock")) run.top = min(run.top, r.top);
     }
     if (run.tour && !run.intro) stepTour(run.dt);
+    run.waves = run.waves.filter((w) => (w.t += real) < 450);
     for (const a of run.agents) {
-      if (!a.job || (mouse.active && !a.busy && !a.orbiting)) a.job = nextJob(a);
-      const { x, y } = a;
-      if (a.job.next().done) { a.job = null; a.busy = false; }
-      steer(a, a.x - x, a.y - y);
+      if (!a.job && (a.look -= real) <= 0) { // free cursors look for work a few times a second
+        a.look = 150;
+        if ((a.job = nextJob(a))) a.busy = true;
+      }
+      if (!a.job) continue;
+      if (a.job.next().done) letGo(a);
     }
+    physics(real);
     fit();
     run.fades = run.fades.filter((f) => (f.t += run.dt) < SWARM.dissolve);
     run.fades.forEach((f) => f.solid && paintFade(f));
     if (!run.intro) run.layers.forEach((l) => l.stale && paintStale(l));
     run.fades.forEach((f) => f.solid || paintFade(f));
     run.draw.forEach((d) => d());
+    run.waves.forEach(paintWave);
     run.agents.forEach(paintCursor);
-    ui(".n-layers").textContent = run.intro ? "Scanning page…" : `${run.count} / ${run.layers.length} layers`;
-    ui("progress").value = run.intro ? 0 : run.count / run.layers.length;
+    run.agents.forEach(paintSays);
+    if (!run.live) {
+      ui(".n-layers").textContent = run.intro ? "Scanning page…" : `${run.count} / ${run.layers.length} layers`;
+      ui("progress").value = run.intro ? 0 : run.count / run.layers.length;
+    }
     if (!run.intro && !run.live && run.count === run.layers.length && !run.agents.some((a) => a.busy)) finish();
     raf = requestAnimationFrame(tick);
   }
@@ -569,7 +736,7 @@
     setTour(false);
     if (run.intro) endIntro();
     reveal(run.layers);
-    run.agents.forEach((a) => { if (a.busy) { a.job?.return(); a.job = null; a.busy = false; } });
+    run.agents.forEach((a) => { if (a.busy) { a.job.return(); letGo(a); } });
     run.live = true;
     run.speed = 1;
     bar.classList.add("out");
@@ -581,21 +748,22 @@
     if (soft) reveal(run.layers); else run.layers.forEach(show);
     document.querySelectorAll(".sw-ghost").forEach((g) => g.remove());
     run = null;
+    showSwitch();
     [canvas, bar, veil].forEach((e) => e.classList.add("out"));
     setTimeout(() => { if (!run) [canvas, bar, veil].forEach((e) => e.remove()); }, 500);
   }
 
   // On replay the current page, built or not, fades away first and its cursors carry on from where they are.
-  function start(replay) {
+  function start(replay, idle) {
     if (reduced.matches) return;
     cancelAnimationFrame(raf);
     const old = run, n = innerWidth < 700 ? SWARM.agentsSmall : SWARM.agents;
     old?.agents.forEach((a) => a.job?.return());
-    run = { layers: old?.layers || [], agents: [], count: 0, speed: 1, tour: null, wait: SWARM.tourDelay, v: 0, want: 0, top: 0, pos: scrollY, now: 0, clock: replay ? 0 : SWARM.fadeOut, real: 0, live: false, nextGuide: 2500, draw: [], fades: [], dt: 0, intro: true, ready: false, veil: 0, replay };
+    run = { layers: old?.layers || [], agents: [], count: 0, speed: 1, tour: null, wait: SWARM.tourDelay, v: 0, want: 0, top: 0, pos: scrollY, now: 0, clock: replay ? 0 : SWARM.fadeOut, real: 0, live: false, nextGuide: 2500, draw: [], fades: [], waves: [], calm: 1, scroll: scrollY, dt: 0, intro: true, ready: false, veil: 0, replay };
     for (let i = 0; i < n; i++) {
       const side = i % 2 ? -0.05 : 1.05, across = random();
       const from = old?.agents[i] || (i % 4 < 2 ? { x: innerWidth * side, y: innerHeight * across } : { x: innerWidth * across, y: innerHeight * side });
-      run.agents.push({ x: from.x, y: from.y, rot: from.rot || 0, color: COLORS[i % COLORS.length], shape: "arrow", job: null, busy: false, orbiting: false });
+      run.agents.push({ ...temper(), x: from.x, y: from.y, rot: from.rot || 0, name: NAMES[i % NAMES.length], color: COLORS[i % COLORS.length], shape: "arrow", job: null, busy: false });
     }
     ui(".n-agents").textContent = n;
     ui(".speed").textContent = "1×";
@@ -604,14 +772,26 @@
     [canvas, bar, veil].forEach((e) => e.classList.remove("out"));
     document.body.append(veil, canvas, bar);
     document.documentElement.classList.remove("prebuild");
-    setTour(true);
+    if (idle) { run.intro = false; run.live = run.ready = true; run.veil = 0; veil.remove(); bar.remove(); } else setTour(true);
+    showSwitch();
     run.last = performance.now();
     raf = requestAnimationFrame(tick);
   }
+
+  // The dock's cursor button. "Off" is remembered, and then the page simply loads finished.
+  const toggle = document.querySelector(".cursors");
+  function showSwitch() { toggle.setAttribute("aria-pressed", !!run); }
+  function remember(v) { try { localStorage.setItem("cursors", v); } catch {} } // storage can be blocked
+  function off() { try { return localStorage.getItem("cursors") === "off"; } catch { return false; } }
+  toggle.hidden = reduced.matches || !matchMedia("(any-hover: hover) and (any-pointer: fine)").matches;
+  toggle.addEventListener("click", () => {
+    remember(run ? "off" : "on");
+    if (run) stop(true); else start(false, true);
+  });
 
   const replay = document.querySelector(".replay");
   replay.hidden = reduced.matches;
   replay.addEventListener("click", () => start(true));
   // Wait for the fonts, so the layers are measured at their real size.
-  Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))]).then(() => run || start());
+  Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))]).then(() => run || off() || start());
 })();
