@@ -15,9 +15,32 @@ const redraw = (...parts) => document.dispatchEvent(new CustomEvent("rebuild", {
 
 // ---------- nav highlight ----------
 const seen = new IntersectionObserver((entries) => entries.forEach((e) => {
-  if (e.isIntersecting) $$(".dock nav a").forEach((a) => a.toggleAttribute("aria-current", a.hash === `#${e.target.id}`));
+  if (e.isIntersecting) $$(".dock nav a").forEach((a) => { if (a.hash === `#${e.target.id}`) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
+  movePill();
 }), { rootMargin: "-50% 0px -50% 0px" });
 $$("main > section").forEach((s) => seen.observe(s));
+
+// One pill glides between the links (.dock nav::before).
+const nav = $(".dock nav");
+function movePill() {
+  const a = nav.querySelector("[aria-current]");
+  nav.classList.toggle("on", !!a);
+  if (!a) return;
+  nav.style.setProperty("--x", `${a.offsetLeft}px`);
+  nav.style.setProperty("--w", `${a.offsetWidth}px`);
+}
+new ResizeObserver(movePill).observe(nav); // fonts arriving, phone layout
+
+// ---------- light behind the page ----------
+// It takes the colour of the card in the middle of the screen, and is red where there is none.
+const lights = $$(".aura i");
+const middle = new Set();
+const mood = new IntersectionObserver((entries) => {
+  entries.forEach((e) => middle[e.isIntersecting ? "add" : "delete"](e.target));
+  const color = [...middle].at(-1)?.dataset.color ?? "red";
+  lights.forEach((l) => l.classList.toggle("on", l.dataset.color === color));
+}, { rootMargin: "-50% 0px -50% 0px" });
+$$(".project").forEach((p) => mood.observe(p));
 
 // ---------- tabs ----------
 $$("[role=tablist]").forEach((list) => {
@@ -99,7 +122,7 @@ $(".copy").addEventListener("click", async (e) => {
   toastTimer = setTimeout(() => toast.classList.remove("on"), 3000);
 });
 
-// ---------- red glow that follows the pointer ----------
+// ---------- glow that follows the pointer ----------
 $$(".project").forEach((p) => p.addEventListener("pointermove", (e) => {
   const r = p.getBoundingClientRect();
   p.style.setProperty("--mx", `${e.clientX - r.left}px`);

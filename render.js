@@ -49,7 +49,7 @@
       </article>`),
     points: each(C.points, (p) => `<li><h3>${p.title}</h3><p>${p.text}</p></li>`),
     jobs: each(C.jobs, (j) => `
-      <article class="card flagship project">
+      <article class="card flagship project" data-color="${j.color ?? "red"}">
         ${scene(j)}
         ${cardTop(j)}
         <h3>${j.title}</h3>
@@ -60,7 +60,7 @@
     panels: panels(C.steps.map((s) => `<h4>${s.title}</h4><p>${s.text}</p>`), "step"),
     filters: each(["All", ...C.filters], (f, i) => `<button type="button" aria-pressed="${!i}" data-filter="${i ? f : "all"}">${f} (${i ? C.projects.filter((p) => p.filter === f).length : C.projects.length})</button>`) + `<button type="button" class="by-tool" aria-pressed="false" hidden></button>`,
     projects: each(C.projects, (p) => `
-      <article class="card project ${p.size ?? ""}" data-cat="${p.filter}" data-tags="${(p.tags ?? []).join("|")}">
+      <article class="card project ${p.size ?? ""}" data-color="${p.color ?? "red"}" data-cat="${p.filter}" data-tags="${(p.tags ?? []).join("|")}">
         ${scene(p)}${controls(p)}
         ${cardTop(p)}
         <h3>${p.title}</h3>

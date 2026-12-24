@@ -2,6 +2,7 @@
 // Each scene is a function that sets itself up and returns step(ctx, w, h, dt, pointer), called once per
 // frame while it is on screen. dt is in seconds; pointer is { x, y, clicked } or null.
 (() => {
+  let HUE = "rgb(239,68,68)", RGB = "239,68,68"; // colour of the card being drawn, set in draw()
   const RED = "#ef4444", PAPER = "#f6f1f0", DIM = "rgba(246,241,240,.16)", BLUE = "#3b8bff", YELLOW = "#ffc81a";
   const { PI, sin, cos, hypot, min, max, atan2, random, floor, exp } = Math;
   const clamp = (v, a, b) => min(max(v, a), b);
@@ -140,7 +141,7 @@
           const cv = document.createElement("canvas"), x = cv.getContext("2d"), img = x.createImageData(n, n), part = d.subarray(i * n * n, (i + 1) * n * n);
           let lo = Infinity, hi = -Infinity;
           for (const v of part) { lo = min(lo, v); hi = max(hi, v); }
-          const to = i < half ? [246, 241, 240] : [255, 92, 84];
+          const to = i < half ? [246, 241, 240] : [255, 143, 171];
           part.forEach((v, p) => { const g = .07 + .93 * ((v - lo) / (hi - lo || 1)); for (let q = 0; q < 3; q++) img.data[p * 4 + q] = to[q] * g; img.data[p * 4 + 3] = 255; });
           cv.width = cv.height = n; x.putImageData(img, 0, 0);
           return cv;
@@ -195,14 +196,14 @@
           font(13, i ? 500 : 700); c.fillStyle = i ? "#a8a8b0" : PAPER; c.fillText(name, bx, y);
           c.textAlign = "right"; c.fillText(`${Math.round(at * 100)}%`, bx + bw, y); c.textAlign = "left";
           c.fillStyle = "rgba(255,255,255,.1)"; c.fillRect(bx, y + 6, bw, 5);
-          c.fillStyle = i ? "#8d8586" : RED; c.fillRect(bx, y + 6, bw * at, 5);
+          c.fillStyle = i ? "#8d8586" : HUE; c.fillRect(bx, y + 6, bw * at, 5);
         });
         if (!small && (ready || !old)) { font(13, 500); c.fillStyle = "#a8a8b0"; c.fillText(cur.top[0][0] === cur.name ? "Correct" : `Wrong, the answer is ${cur.name}`, bx, by + 4 * step + 4); }
 
         // key
         const ky = h - 14; font(12, 500);
         c.fillStyle = PAPER; c.fillRect(x0, ky - 9, 10, 10); c.fillStyle = "#c8c8ce"; c.fillText("Pointwise", x0 + 16, ky);
-        c.fillStyle = "#ff5c54"; c.fillRect(x0 + 92, ky - 9, 10, 10); c.fillStyle = "#c8c8ce"; c.fillText("Depthwise “ghosts”", x0 + 108, ky);
+        c.fillStyle = HUE; c.fillRect(x0 + 92, ky - 9, 10, 10); c.fillStyle = "#c8c8ce"; c.fillText("Depthwise “ghosts”", x0 + 108, ky);
 
         if (zoom) {
           const s = 112, x = clamp(zoom.px + zoom.s / 2 - s / 2, 6, w - s - 6), y = zoom.py > s + 40 ? zoom.py - s - 32 : zoom.py + zoom.s + 8;
@@ -220,17 +221,17 @@
         const top = 34, H = h - 128, X = [w * .08, w * .47, w * .86], y = (n, i) => top + ((i + .5) * H) / n;
         const i = ptr && ptr.y < top + H ? clamp(floor(((ptr.y - top) / H) * 26), 0, 25) : floor(t * 1.4) % 26, k = ptr ? 1 : (t * 1.4) % 1;
         c.font = "600 12px 'Plus Jakarta Sans', system-ui, sans-serif"; c.textAlign = "center";
-        ["16 in", "26 pointwise", "26 ghosts"].forEach((s, j) => { c.fillStyle = j === 2 ? "#ff8a80" : PAPER; c.fillText(s, clamp(X[j], 34, w - 34), 18); });
+        ["16 in", "26 pointwise", "26 ghosts"].forEach((s, j) => { c.fillStyle = j === 2 ? HUE : PAPER; c.fillText(s, clamp(X[j], 34, w - 34), 18); });
         c.lineWidth = 1;
         for (let a = 0; a < 16; a++) { c.strokeStyle = `rgba(246,241,240,${.5 * min(1, k * 3)})`; c.beginPath(); c.moveTo(X[0] + 14, y(16, a)); c.lineTo(X[1] - 14, y(26, i)); c.stroke(); }
-        c.strokeStyle = RED; c.lineWidth = 2; c.globalAlpha = clamp(k * 3 - 1, 0, 1); c.beginPath(); c.moveTo(X[1] + 14, y(26, i)); c.lineTo(X[2] - 14, y(26, i)); c.stroke();
+        c.strokeStyle = HUE; c.lineWidth = 2; c.globalAlpha = clamp(k * 3 - 1, 0, 1); c.beginPath(); c.moveTo(X[1] + 14, y(26, i)); c.lineTo(X[2] - 14, y(26, i)); c.stroke();
         const mx = (X[1] + X[2]) / 2, my = clamp(y(26, i), top + 14, top + H - 14); // its 3x3 filter
-        c.fillStyle = "#0a0a0a"; c.fillRect(mx - 15, my - 15, 30, 30); c.fillStyle = "#ff5c54";
+        c.fillStyle = "#0a0a0a"; c.fillRect(mx - 15, my - 15, 30, 30); c.fillStyle = HUE;
         for (let a = 0; a < 9; a++) c.fillRect(mx - 13 + (a % 3) * 9, my - 13 + floor(a / 3) * 9, 8, 8);
         c.globalAlpha = 1;
-        [16, 26, 26].forEach((n, j) => { for (let a = 0; a < n; a++) { const on = !j || a === i; c.fillStyle = j === 2 ? (on ? "#ff5c54" : "rgba(239,68,68,.4)") : on ? PAPER : "rgba(246,241,240,.4)"; c.fillRect(X[j] - 13, y(n, a) - (H / n) * .33, 26, (H / n) * .66); } });
+        [16, 26, 26].forEach((n, j) => { for (let a = 0; a < n; a++) { const on = !j || a === i; c.fillStyle = j === 2 ? (on ? HUE : `rgba(${RGB},.4)`) : on ? PAPER : "rgba(246,241,240,.4)"; c.fillRect(X[j] - 13, y(n, a) - (H / n) * .33, 26, (H / n) * .66); } });
         c.textAlign = "left";
-        [["Standard 3×3", 7488, "#8d8586"], ["Ghost module", 650, RED]].forEach(([name, v, col], j) => { // cost, to scale
+        [["Standard 3×3", 7488, "#8d8586"], ["Ghost module", 650, HUE]].forEach(([name, v, col], j) => { // cost, to scale
           const by = h - 72 + j * 38;
           c.fillStyle = PAPER; c.fillText(name, 16, by); c.textAlign = "right"; c.fillText(v.toLocaleString("en") + " weights", w - 16, by); c.textAlign = "left";
           c.fillStyle = col; c.fillRect(16, by + 7, ((w - 32) * v) / 7488, 9);
@@ -250,7 +251,7 @@
           const y = 12 + (i + .5) * row, p = e[i] / sum; at[i] = mix(at[i], p, 1 - exp(-dt * 14));
           c.fillStyle = i === 5 ? PAPER : "#a8a8b0"; c.fillText(name, 14, y);
           c.fillStyle = "rgba(255,255,255,.06)"; c.fillRect(x, y - row * .28, W, row * .56);
-          c.fillStyle = i === 5 ? RED : "#b9b1b1"; c.fillRect(x, y - row * .28, max(1, W * at[i]), row * .56);
+          c.fillStyle = i === 5 ? HUE : "#b9b1b1"; c.fillRect(x, y - row * .28, max(1, W * at[i]), row * .56);
           c.textAlign = "right"; c.fillStyle = i === 5 ? PAPER : "#c8c8ce"; c.fillText(p < .005 ? "<1%" : `${Math.round(p * 100)}%`, w - 14, y); c.textAlign = "left";
         });
         c.textBaseline = "alphabetic";
@@ -271,7 +272,7 @@
         f.forEach((v, i) => {
           const x = x0 + (i % cols) * s + 2, y = 14 + floor(i / cols) * s, a = s - 4;
           if (mask[i]) { c.fillStyle = `rgba(246,241,240,${.08 + .85 * ((v - lo) / (hi - lo))})`; c.fillRect(x, y, a, a); return; }
-          c.strokeStyle = RED; c.lineWidth = 1.5; c.strokeRect(x + 1, y + 1, a - 2, a - 2);
+          c.strokeStyle = HUE; c.lineWidth = 1.5; c.strokeRect(x + 1, y + 1, a - 2, a - 2);
           c.beginPath(); c.moveTo(x + a * .3, y + a * .3); c.lineTo(x + a * .7, y + a * .7); c.moveTo(x + a * .7, y + a * .3); c.lineTo(x + a * .3, y + a * .7); c.stroke();
         });
         const gone = mask.filter((m) => !m).length, by = 14 + 4 * s + 24;
@@ -280,7 +281,7 @@
         best.forEach(([p, i], j) => {
           const y = by + 26 + j * 30, W = s * cols - 4; bars[j] = mix(bars[j], p, 1 - exp(-dt * 12));
           c.fillStyle = j ? "#a8a8b0" : PAPER; c.fillText(GHOSTNET.classes[i], x0 + 2, y); c.textAlign = "right"; c.fillText(`${Math.round(p * 100)}%`, x0 + 2 + W, y); c.textAlign = "left";
-          c.fillStyle = "rgba(255,255,255,.1)"; c.fillRect(x0 + 2, y + 6, W, 5); c.fillStyle = j ? "#8d8586" : RED; c.fillRect(x0 + 2, y + 6, W * bars[j], 5);
+          c.fillStyle = "rgba(255,255,255,.1)"; c.fillRect(x0 + 2, y + 6, W, 5); c.fillStyle = j ? "#8d8586" : HUE; c.fillRect(x0 + 2, y + 6, W * bars[j], 5);
         });
       };
     },
@@ -328,19 +329,19 @@
         if (hypot(gx - me.x, gy - me.y) < 16) me.to = (me.to + 1) % ROUTE.length;
 
         for (let i = 0; i < seen.length; i++) if (seen[i] > .02) { c.fillStyle = `rgba(246,241,240,${seen[i] * .13})`; c.fillRect((i % cols) * G, floor(i / cols) * G, G - 1, G - 1); }
-        c.fillStyle = "rgba(239,68,68,.14)"; c.beginPath(); c.moveTo(me.x, me.y); edge.forEach((p) => c.lineTo(...p)); c.closePath(); c.fill();
+        c.fillStyle = `rgba(${RGB},.14)`; c.beginPath(); c.moveTo(me.x, me.y); edge.forEach((p) => c.lineTo(...p)); c.closePath(); c.fill();
         c.font = "600 12px 'Plus Jakarta Sans', system-ui, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.lineWidth = 1.5;
         things.forEach(([name, x, y, r], i) => {
           const k = known[i]; c.beginPath(); c.arc(x, y, r, 0, 7);
           c.fillStyle = `rgba(246,241,240,${.03 + .1 * k})`; c.fill();
-          c.strokeStyle = hits[i] ? RED : `rgba(246,241,240,${.12 + .5 * k})`; c.setLineDash(k ? [] : [3, 5]); c.stroke(); c.setLineDash([]);
+          c.strokeStyle = hits[i] ? HUE : `rgba(246,241,240,${.12 + .5 * k})`; c.setLineDash(k ? [] : [3, 5]); c.stroke(); c.setLineDash([]);
           c.fillStyle = `rgba(246,241,240,${k ? .45 + .55 * k : 0})`; c.fillText(name, x, y);
         });
         dot(c, person.x, person.y, 8, `rgba(255,200,26,${.35 + .65 * person.k})`);
         if (person.k > .1) { c.globalAlpha = person.k; c.strokeStyle = YELLOW; c.strokeRect(person.x - 15, person.y - 15, 30, 30); c.fillStyle = YELLOW; c.fillText(ptr ? "You" : "Person", clamp(person.x, 26, w - 26), person.y > 36 ? person.y - 25 : person.y + 27); c.globalAlpha = 1; }
         c.save(); c.translate(me.x, me.y); c.rotate(me.dir); // the robot: two wheels, a round body and a camera that turns
         c.fillStyle = "#000"; c.strokeStyle = "#8f8788"; for (const y of [-14, 9]) { c.fillRect(-7, y, 14, 5); c.strokeRect(-7, y, 14, 5); }
-        dot(c, 0, 0, 11, PAPER); c.rotate(cam - me.dir); c.fillStyle = "#1a1213"; c.fillRect(0, -5, 10, 10); dot(c, 9, 0, 3, RED); c.restore();
+        dot(c, 0, 0, 11, PAPER); c.rotate(cam - me.dir); c.fillStyle = "#1a1213"; c.fillRect(0, -5, 10, 10); dot(c, 9, 0, 3, HUE); c.restore();
         if (near > .1) { c.globalAlpha = near; c.fillStyle = PAPER; c.fillText("Waiting", clamp(me.x, 30, w - 30), me.y > 40 ? me.y - 27 : me.y + 29); c.globalAlpha = 1; }
         c.textAlign = "left"; c.textBaseline = "alphabetic";
       };
@@ -384,19 +385,19 @@
         for (let y = (h % 32) / 2; y < h; y += 32) { c.moveTo(0, y); c.lineTo(w, y); }
         c.stroke();
         for (const [x, y, r] of rocks) {
-          dot(c, x, y, r, "#2a1718");
-          c.strokeStyle = "rgba(239,68,68,.45)"; c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke();
-          c.strokeStyle = "rgba(239,68,68,.14)"; c.beginPath(); c.arc(x, y, r + 14, 0, 7); c.stroke();
+          dot(c, x, y, r, `rgba(${RGB},.13)`);
+          c.strokeStyle = `rgba(${RGB},.45)`; c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke();
+          c.strokeStyle = `rgba(${RGB},.14)`; c.beginPath(); c.arc(x, y, r + 14, 0, 7); c.stroke();
           c.beginPath(); c.arc(x, y, r * .55, 0, 7); c.stroke();
         }
         for (let i = 1; i < trail.length; i++) { c.strokeStyle = `rgba(246,241,240,${(.55 * i) / trail.length})`; c.lineWidth = 1.5; c.beginPath(); c.moveTo(...trail[i - 1]); c.lineTo(...trail[i]); c.stroke(); }
-        for (const [x, y, k] of near) { c.strokeStyle = `rgba(255,122,110,${k})`; c.beginPath(); c.moveTo(me.x, me.y); c.lineTo(x, y); c.stroke(); dot(c, x, y, 2.5, `rgba(255,122,110,${k})`); }
+        for (const [x, y, k] of near) { c.strokeStyle = `rgba(${RGB},${k})`; c.beginPath(); c.moveTo(me.x, me.y); c.lineTo(x, y); c.stroke(); dot(c, x, y, 2.5, `rgba(${RGB},${k})`); }
         c.strokeStyle = PAPER; c.lineWidth = 1.5; // the goal
         c.beginPath(); c.arc(to.x, to.y, 8, 0, 7); c.moveTo(to.x - 13, to.y); c.lineTo(to.x - 4, to.y); c.moveTo(to.x + 4, to.y); c.lineTo(to.x + 13, to.y); c.moveTo(to.x, to.y - 13); c.lineTo(to.x, to.y - 4); c.moveTo(to.x, to.y + 4); c.lineTo(to.x, to.y + 13); c.stroke();
         c.save(); c.translate(me.x, me.y); c.rotate(me.dir); spin += dt * 34;
         c.strokeStyle = PAPER; c.lineWidth = 3; c.beginPath(); c.moveTo(-10, -10); c.lineTo(10, 10); c.moveTo(-10, 10); c.lineTo(10, -10); c.stroke();
         for (const [x, y] of [[-11, -11], [11, 11], [-11, 11], [11, -11]]) { dot(c, x, y, 8, "rgba(246,241,240,.22)"); c.lineWidth = 1.5; c.beginPath(); c.moveTo(x - cos(spin) * 8, y - sin(spin) * 8); c.lineTo(x + cos(spin) * 8, y + sin(spin) * 8); c.stroke(); }
-        c.fillStyle = PAPER; c.beginPath(); c.roundRect(-7, -5, 14, 10, 4); c.fill(); dot(c, 5, 0, 2.2, RED);
+        c.fillStyle = PAPER; c.beginPath(); c.roundRect(-7, -5, 14, 10, 4); c.fill(); dot(c, 5, 0, 2.2, HUE);
         c.restore();
       };
     },
@@ -415,7 +416,7 @@
           m.t += dt * .62;
           for (const n of [0, .5, 1]) if (was <= n && m.t > n) lit[m.back ? 2 - n * 2 : n * 2] = 1;
           const pos = (t) => arc(clamp(m.back ? 1 - t : t, 0, 1), m.back);
-          for (let i = 0; i < 9; i++) { c.globalAlpha = 1 - i / 9; dot(c, ...pos(m.t - i * .012), 5 - i * .45, m.back ? PAPER : RED); }
+          for (let i = 0; i < 9; i++) { c.globalAlpha = 1 - i / 9; dot(c, ...pos(m.t - i * .012), 5 - i * .45, m.back ? PAPER : HUE); }
           c.globalAlpha = 1;
           if (m.t < 1) return true;
           if (!m.back) sent.back = true;
@@ -426,9 +427,9 @@
         NODES.forEach((name, i) => {
           lit[i] = max(0, lit[i] - dt * 1.6);
           const x = X[i], g = lit[i];
-          dot(c, x, y, R + 10 * g, `rgba(239,68,68,${.22 * g})`);
-          dot(c, x, y, R, "#1c0f10");
-          c.strokeStyle = g > .05 ? RED : "rgba(246,241,240,.4)"; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, R, 0, 7); c.stroke();
+          dot(c, x, y, R + 10 * g, `rgba(${RGB},${.22 * g})`);
+          dot(c, x, y, R, "#15110c");
+          c.strokeStyle = g > .05 ? HUE : "rgba(246,241,240,.4)"; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, R, 0, 7); c.stroke();
           c.save(); c.translate(x, y); c.scale(R / 34, R / 34); c.strokeStyle = PAPER; c.lineWidth = 2; c.lineJoin = "round"; c.beginPath();
           if (i === 0) { c.roundRect(-8, -15, 16, 30, 4); c.moveTo(-2, 10); c.lineTo(2, 10); }
           if (i === 1) for (const k of [-12, -3, 6]) { c.roundRect(-14, k, 28, 7, 2); c.moveTo(8, k + 3.5); c.lineTo(10, k + 3.5); }
@@ -444,7 +445,7 @@
   // ---------- running them ----------
   const live = new Set();
   const views = [...document.querySelectorAll("canvas[data-scene]")].map((el) => {
-    const v = { el, ctx: el.getContext("2d"), step: SCENES[el.dataset.scene]?.(el), w: 0, h: 0, ptr: null };
+    const v = { el, ctx: el.getContext("2d"), step: SCENES[el.dataset.scene]?.(el), w: 0, h: 0, ptr: null, rgb: getComputedStyle(el).getPropertyValue("--glow").trim() || "239,68,68" };
     if (!v.step) { console.warn(`content.js: there is no scene called "${el.dataset.scene}"`); return v; }
     const point = (e) => { const r = el.getBoundingClientRect(); v.ptr = { x: e.clientX - r.left, y: e.clientY - r.top, clicked: e.type === "pointerdown" || v.ptr?.clicked }; };
     el.addEventListener("pointermove", point);
@@ -465,6 +466,7 @@
   });
   function settle(v) { for (let i = 0; i < 240; i++) draw(v, 1 / 60); } // no motion: one picture, a few seconds in
   function draw(v, dt) {
+    RGB = v.rgb; HUE = `rgb(${RGB})`;
     v.ctx.clearRect(0, 0, v.w, v.h);
     v.step(v.ctx, v.w, v.h, dt, v.ptr);
     if (v.ptr) v.ptr.clicked = false;
@@ -495,7 +497,7 @@
     last = now;
     if (still.matches || !dt) return;
     hover(now, dt);
-    live.forEach((v) => v.w && v.step && draw(v, dt));
+    live.forEach((v) => v.w && v.step && !v.el.classList.contains("sw-nomedia") && draw(v, dt)); // not while swarm.js still hides it
   }
   requestAnimationFrame(tick);
 })();

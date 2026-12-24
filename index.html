@@ -31,11 +31,16 @@
     </div>
   </header>
 
+  <!-- Coloured light behind the page. main.js lights the one that matches what is on screen -->
+  <div class="aura" aria-hidden="true"><i data-color="red" class="on"></i><i data-color="pink"></i><i data-color="blue"></i><i data-color="amber"></i><i data-color="green"></i></div>
+
   <main id="top">
     <!-- HERO: the swarm (swarm.js) draws every section as it scrolls into view -->
     <section class="hero" id="hero">
       <div class="rings" aria-hidden="true"><i></i><i></i><i></i></div>
       <svg class="wordmark" viewBox="0 0 1000 215" aria-hidden="true">
+        <defs><linearGradient id="word" x2="0" y2="1"><stop stop-color="#ff5a4a" stop-opacity=".5"/><stop offset=".55" stop-color="#c42a38" stop-opacity=".2"/><stop offset="1" stop-color="#7a1230" stop-opacity=".04"/></linearGradient>
+        <linearGradient id="word-line" x2="0" y2="1"><stop stop-color="#ff7a68"/><stop offset="1" stop-color="#a8283c" stop-opacity=".55"/></linearGradient></defs>
         <text x="2" y="205" font-size="270" textLength="996" lengthAdjust="spacingAndGlyphs">PORTFOLIO</text>
       </svg>
 

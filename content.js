@@ -40,6 +40,7 @@ const CONTENT = {
   ],
 
   // ---------- WORK ----------
+  // "color" (optional) tints a card, its sketch and the page behind it: "blue", "green", "pink", "amber"; red without it.
   // Each block is one big card. "scene" is the live sketch on it, drawn by scenes.js:
   // "track", "ghostnet", "drone", "aware" or "relay". Leave it out for a card without one.
   jobs: [
@@ -79,6 +80,7 @@ const CONTENT = {
       date: "2026",
       title: "GhostNet: a fruit classifier in 9,626 parameters",
       scene: "ghostnet",
+      color: "pink",
       text: "The limit was 10,000 parameters for ten kinds of fruit. I compared 22 small architectures, and GhostNet came out ahead: trained the same way, it beat my ResNet by 6.6 points. What you see above is the trained network itself, running in your browser.",
       metrics: [
         { value: "82.5%", label: "Validation accuracy, copies of training images removed" },
@@ -118,6 +120,7 @@ const CONTENT = {
       date: "2026",
       title: "Drone Control",
       scene: "drone",
+      color: "blue",
       text: "pymavlink scripts for commands and telemetry, 3D simulation with obstacles in Gazebo, and manual control from an ESP32 over WebSockets.",
       tags: ["ArduPilot", "MAVLink", "Gazebo", "ESP32"],
     },
@@ -127,6 +130,7 @@ const CONTENT = {
       date: "Planned",
       title: "Drone Manager",
       scene: "relay",
+      color: "amber",
       text: "An MVC system connecting phone, backend and onboard computer, simulated with an ESP32 and a Raspberry Pi.",
       tags: ["MVC", "ESP32", "Raspberry Pi"],
     },
@@ -137,6 +141,7 @@ const CONTENT = {
       date: "Next semester",
       title: "Has that person seen the robot?",
       scene: "aware",
+      color: "green",
       text: "Someone in a hallway may be making room for a robot, or may not have noticed it. Next semester I'm joining a team from Mannheim and Babeș-Bolyai University (Cluj) to estimate which from camera images, and turn it into a Python library. The sketch only shows a robot that waits for people: point at it to be the one in its way.",
       tags: ["Computer vision", "Mobile robots"],
     },
